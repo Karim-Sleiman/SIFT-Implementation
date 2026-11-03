@@ -40,8 +40,10 @@ def convolve(Input:np.ndarray, kernel:np.ndarray, implementation:str = "numpy")-
     if implementation == "numpy":
         return np.convolve(Input,kernel)
     elif implementation == "manual":
-        return
-    
+        rotated_kernel = np.rot90(kernel, k=2)
+        print(rotated_kernel)
+
+
 M = gaussian_kernel_2D(kernel_size=7,sigma=0.84089642)
 print(gaussian_kernel_2D(kernel_size=7,sigma=0.84089642)[3][3])
 print(np.sum(M))

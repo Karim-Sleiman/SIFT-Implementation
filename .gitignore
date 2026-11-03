@@ -9,6 +9,9 @@ __pycache__/
 # checking implementation locally is ignored.
 sandbox.py
 
+# gitignore database
+/data/database
+
 # Distribution / packaging
 .Python
 build/
