@@ -7,7 +7,7 @@ __pycache__/
 *.so
 
 # checking implementation locally is ignored.
-script/check.py
+sandbox.py
 
 # Distribution / packaging
 .Python
