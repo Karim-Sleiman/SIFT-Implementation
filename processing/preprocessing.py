@@ -1,7 +1,7 @@
 import numpy as np
 import skimage as ski
 from config.config import INITIAL_SIGMA
-from utils.maths import Gaussian
+from utils.maths import Gaussian, Matrix
 
 class preprocess:
     def __init__(self, image):
@@ -16,7 +16,7 @@ class preprocess:
         return (self.image - np.min(self.image)) / (np.max(self.image) - np.min(self.image))
 
     def camera_blur(self):
-        return Gaussian.convolve(self.image, Gaussian.gaussian_kernel_2D(kernel_size=7, sigma=INITIAL_SIGMA))
+        return Matrix.convolve(self.image, Gaussian.gaussian_kernel_2D(kernel_size=7, sigma=INITIAL_SIGMA))
 
     def double_size(self):
         '''

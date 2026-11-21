@@ -59,8 +59,8 @@ class Dataloader:
             normalized_image = preprocess(gray_image).normalize()
             camera_blurred_image = preprocess(normalized_image).camera_blur()
             return preprocess(camera_blurred_image).double_size()
-
-        return current_image
+        else:
+            return current_image
 
     
 
