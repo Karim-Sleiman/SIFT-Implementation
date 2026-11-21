@@ -1,7 +1,5 @@
 import numpy as np
 import skimage as ski
-from config.config import INITIAL_SIGMA
-from utils.maths import Gaussian, Matrix
 
 class preprocess:
     def __init__(self, image):
@@ -13,10 +11,12 @@ class preprocess:
         return self.image
 
     def normalize(self):
-        return (self.image - np.min(self.image)) / (np.max(self.image) - np.min(self.image))
-
-    def camera_blur(self):
-        return Matrix.convolve(self.image, Gaussian.gaussian_kernel_2D(kernel_size=7, sigma=INITIAL_SIGMA))
+        '''
+        normalize with respect to the maximum value of the type of image to keep contrast.
+        '''
+        typ = self.image.dtype
+        max_val = np.iinfo(typ).max
+        return self.image/max_val
 
     def double_size(self):
         '''

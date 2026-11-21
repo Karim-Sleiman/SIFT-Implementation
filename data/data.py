@@ -7,6 +7,7 @@ import skimage as ski
 
 from utils.paths import get_name_from_path
 from processing.preprocessing import preprocess
+from config.config import DOUBLING_FLAG
 
 class MainSet:
     def __init__(self, path):
@@ -41,24 +42,31 @@ class reader:
         return ski.io.imread(raw_path)
 
 class Dataloader:
-    def __init__(self, path_data, preprocess:bool = True):
+    def __init__(self, path_data, preprocessed:bool = True):
         self.path_data = path_data
         self.main_set = MainSet(path_data)
-        self.preprocess = preprocess
+        self.preprocessed = preprocessed
 
     def all_items(self):
-        return self.main_set.load_paths()
-
+        '''
+        return a sorted list of all items in the database folder.
+        '''
+        return sorted(self.main_set.load_paths())
+    
     def get_item(self, index:int):
         if index >= len(self.all_items()):
             raise(IndexError("The given index is out of range."))
+        elif index < 0:
+            raise(IndexError("The given index is negative."))
         current_image_path = os.path.join(self.path_data, self.all_items()[index])
         current_image = reader(current_image_path).load_from_path(current_image_path)
-        if self.preprocess:
-            gray_image = preprocess(current_image).gray_scale()
-            normalized_image = preprocess(gray_image).normalize()
-            camera_blurred_image = preprocess(normalized_image).camera_blur()
-            return preprocess(camera_blurred_image).double_size()
+        if self.preprocessed:
+            normalized_image = preprocess(current_image).normalize()
+            gray_image = preprocess(normalized_image).gray_scale()
+            if DOUBLING_FLAG:
+                return preprocess(gray_image).double_size()
+            else:
+                return gray_image
         else:
             return current_image
 

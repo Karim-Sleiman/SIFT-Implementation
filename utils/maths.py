@@ -5,14 +5,14 @@ import numpy as np
 from config.config import BORDER_MODE
 
 class Gaussian:
-    def gaussian_distribution_pdf(x:float, y:float, sigma: float, mean : float = 0)-> float:
+    def gaussian_distribution_pdf(x:float, y:float, sigma: float)-> float:
         '''
         implementation of the gaussian distribution following the formula in the original sift paper, page 5.
         '''
         return (0.5*np.pi*sigma*sigma)*(np.exp(-1*(x*x + y*y)*(1/(2*sigma*sigma))))
 
 
-    def gaussian_distribution_seperable(x:float, sigma: float, mean : float = 0)-> float:
+    def gaussian_distribution_seperable(x:float, sigma: float)-> float:
         '''
         Seperating the horizental and vertical applications, to enhance compute efficiency
         '''
