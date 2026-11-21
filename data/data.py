@@ -6,6 +6,7 @@ import numpy as np
 import skimage as ski
 
 from utils.paths import get_name_from_path
+from processing.preprocessing import preprocess
 
 class MainSet:
     def __init__(self, path):
@@ -31,7 +32,7 @@ class MainSet:
             raise(LookupError("The given name either was not found, or was found many times, either way, change the name."))
         return item_found
 
-class preprocess:
+class reader:
     def __init__(self, path):
         self.path = path
         self.item_list = isinstance(path, list)
@@ -39,13 +40,28 @@ class preprocess:
     def load_from_path(self, raw_path):
         return ski.io.imread(raw_path)
 
-    def insure_gray(self, raw_path):
-        image = self.load_from_path(raw_path)
-        if image.ndim == 3:
-            return ski.color.rgb2gray(image)
-        return image
+class Dataloader:
+    def __init__(self, path_data, preprocess:bool = True):
+        self.path_data = path_data
+        self.main_set = MainSet(path_data)
+        self.preprocess = preprocess
 
-    def gray_scale(self):
-        if self.item_list:
-            return [self.insure_gray(path) for path in self.path]
-        return self.insure_gray(self.path)
+    def all_items(self):
+        return self.main_set.load_paths()
+
+    def get_item(self, index:int):
+        if index >= len(self.all_items()):
+            raise(IndexError("The given index is out of range."))
+        current_image_path = os.path.join(self.path_data, self.all_items()[index])
+        current_image = reader(current_image_path).load_from_path(current_image_path)
+        if self.preprocess:
+            gray_image = preprocess(current_image).gray_scale()
+            normalized_image = preprocess(gray_image).normalize()
+            camera_blurred_image = preprocess(normalized_image).camera_blur()
+            return preprocess(camera_blurred_image).double_size()
+
+        return current_image
+
+    
+
+    
