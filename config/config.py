@@ -4,15 +4,17 @@ Global parameters for the whole algorithm
 
 DATABASE_MAIN = r"./data/database"
 
-BORDER_MODE = "reflection" # reflection, replication, zeros
+BORDER_MODE = "reflection" # reflection, replication, zeros.
 
 CAMERA_SIGMA = 0.5 # The paper assumes a 0.5 gaussian blur is induced by the camera capture.
 
-BASE_SIGMA = 1.6 # The paper assumes a 1.6 gaussian blur is induced by the camera capture.
+BASE_SIGMA = 1.6 # The paper assumes a 1.6 gaussian blur the base blur that starts in every octave, to insure consistency.
 
 MIN_OCTAVE_SIZE = 64 # The paper does not mention this, but it is assumed that the minimum size of an octave is 64 pixels.
 
 DOUBLING_FLAG = True # The paper assumes that the image is doubled in size before being processed.
-# To increase the number of keypoints detected
+# To increase the number of keypoints detected.
 
 SCALE_SAMPLES = 3 # The paper assumes that there are 3 scale samples per octave. (parameter s in the paper)
+
+TRUNCATION_FACTOR = 4 # Implementation choice to keep the blurring as close to reality as possible.
