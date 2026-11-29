@@ -18,3 +18,9 @@ DOUBLING_FLAG = True # The paper assumes that the image is doubled in size befor
 SCALE_SAMPLES = 3 # The paper assumes that there are 3 scale samples per octave. (parameter s in the paper)
 
 TRUNCATION_FACTOR = 4 # Implementation choice to keep the blurring as close to reality as possible.
+
+DESCRIPTOR_WIDTH = 4 # n in the paper: n x n array of orientation histograms (section 6.1).
+
+DESCRIPTOR_ORIENTATION_BINS = 8 # r in the paper: orientation bins per histogram (section 6.1).
+
+DESCRIPTOR_UNIT_TOL = 1e-6 # Allowed deviation from unit length for a stored descriptor.
