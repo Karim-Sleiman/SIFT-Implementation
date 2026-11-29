@@ -7,7 +7,6 @@ import skimage as ski
 
 from utils.paths import get_name_from_path
 from processing.preprocessing import preprocess
-from config.config import DOUBLING_FLAG
 
 class MainSet:
     def __init__(self, path):
@@ -62,11 +61,8 @@ class Dataloader:
         current_image = reader(current_image_path).load_from_path(current_image_path)
         if self.preprocessed:
             normalized_image = preprocess(current_image).normalize()
-            gray_image = preprocess(normalized_image).gray_scale()
-            if DOUBLING_FLAG:
-                return preprocess(gray_image).double_size()
-            else:
-                return gray_image
+            # Never doubled here; the Pyramid handles upsampling.
+            return preprocess(normalized_image).gray_scale()
         else:
             return current_image
 
