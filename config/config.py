@@ -32,3 +32,11 @@ CONTRAST_THRESHOLD = 0.03 # section 4, for pixel values in [0, 1], stated for s 
 MAX_REFINEMENT_MOVES = 5 # not in paper: moves allowed before an unconverged candidate is discarded.
 
 EDGE_RATIO = 10 # section 4.1: r, the largest allowed ratio between principal curvatures.
+
+ORIENTATION_BINS = 36 # section 5: 10 degrees per bin.
+
+ORIENTATION_SIGMA_FACTOR = 1.5 # section 5: window sigma = 1.5 x the keypoint scale.
+
+ORIENTATION_PEAK_RATIO = 0.8 # section 5: extra orientations for local peaks within 80% of the highest.
+
+ORIENTATION_RADIUS_FACTOR = 3 # not in paper: window radius = 3 x the window sigma.
