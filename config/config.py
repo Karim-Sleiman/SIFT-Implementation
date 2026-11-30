@@ -24,3 +24,11 @@ DESCRIPTOR_WIDTH = 4 # n in the paper: n x n array of orientation histograms (se
 DESCRIPTOR_ORIENTATION_BINS = 8 # r in the paper: orientation bins per histogram (section 6.1).
 
 DESCRIPTOR_UNIT_TOL = 1e-6 # Allowed deviation from unit length for a stored descriptor.
+
+EXTREMA_BORDER = 1 # not in paper: the minimum needed for a full 3x3x3 neighbourhood.
+
+CONTRAST_THRESHOLD = 0.03 # section 4, for pixel values in [0, 1], stated for s = 3.
+
+MAX_REFINEMENT_MOVES = 5 # not in paper: moves allowed before an unconverged candidate is discarded.
+
+EDGE_RATIO = 10 # section 4.1: r, the largest allowed ratio between principal curvatures.
