@@ -7,6 +7,7 @@ from config.config import ORIENTATION_BINS, ORIENTATION_SIGMA_FACTOR, ORIENTATIO
 from data.keypoint import Keypoint
 from processing.gradient import Gradient
 from processing.sigma import Sigma
+import config.config as config
 
 TWO_PI = 2 * np.pi
 VERIFY_SAMPLE = 50 # keypoints whose histograms verify_orientations rebuilds
@@ -126,7 +127,8 @@ class Orientation:
             oriented.extend(new)
         counts["output"] = len(oriented)
 
-        # self.verify_orientations(oriented)
+        if config.VERIFY_CHECKS:
+            self.verify_orientations(oriented)
         self.oriented = oriented
         self.counts = counts
         return oriented, counts

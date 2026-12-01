@@ -6,6 +6,7 @@ import numpy as np
 from processing.preprocessing import preprocess
 from processing.sigma import Sigma
 from utils.maths import Matrix
+import config.config as config
 
 RANGE_TOL = 1e-12 # float noise allowed around [0, 1]
 
@@ -80,7 +81,8 @@ class Pyramid:
                 base = self.downsample(gaussian_octave)
 
         self.built = True
-        # self.verify_pyramid()
+        if config.VERIFY_CHECKS:
+            self.verify_pyramid()
 
     # Accessors
     def _check_built(self):

@@ -6,6 +6,7 @@ import numpy as np
 
 from processing.pyramid import Pyramid
 from utils.maths import Border
+import config.config as config
 
 TWO_PI = 2 * np.pi
 VERIFY_TOL = 1e-12
@@ -75,7 +76,8 @@ class Gradient:
             self.magnitude_stack.append(m)
             self.orientation_stack.append(theta)
         self.built = True
-        # self.verify_gradients()
+        if config.VERIFY_CHECKS:
+            self.verify_gradients()
 
     # Accessors
     def _check_octave(self, o: int):

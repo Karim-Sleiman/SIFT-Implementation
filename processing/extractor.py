@@ -1,6 +1,7 @@
 '''
 Full SIFT extraction (Stages 1-6) with temporary config overrides, and a saveable result.
 '''
+import copy
 import json
 import os
 import sys
@@ -98,7 +99,7 @@ class ExtractionResult:
         payload["descriptors"] = self.descriptors
         payload["meta"] = np.array(json.dumps({"counts": self.counts, "times": self.times, "settings": self.settings,
                                                "image_shape": self.image_shape}))
-        tmp = path + ".tmp.npz"
+        tmp = f"{path}.{os.getpid()}.tmp.npz"
         np.savez_compressed(tmp, **payload)
         os.replace(tmp, path)
 
@@ -132,6 +133,12 @@ class Extractor:
     def extract(self, image: np.ndarray, describe: bool = True, contrast_orientations: bool = False) -> ExtractionResult:
         '''
         Pyramid -> Detection -> Gradient -> Orientation -> Descriptor, under the overrides.
+        '''
+        return self.extract_variants(image, [{}] if describe else None, contrast_orientations)[0]
+
+    def extract_variants(self, image: np.ndarray, variants: list = None, contrast_orientations: bool = False) -> list:
+        '''
+        Stages 1-5 once, then descriptors once per variant (extra overrides, e.g. DESCRIPTOR_WIDTH); one result per variant.
         '''
         result = ExtractionResult()
         with override(self.overrides):
@@ -178,15 +185,24 @@ class Extractor:
                              "refinement": stage_counts["refinement"], "edges": stage_counts["edges"],
                              "orientation": orientation_counts}
 
-            if describe:
-                t = time.perf_counter()
-                described, descriptor_counts = Descriptor(gradient, sigma).describe_all(oriented)
-                result.times["descriptor"] = time.perf_counter() - t
-                result.keypoints["described"] = described
-                result.arrays["described"] = _original_arrays(bookkeeping, described, refined=True)
-                result.descriptors = np.array([k.descriptor for k in described]) if described else \
-                    np.zeros((0, config.DESCRIPTOR_ORIENTATION_BINS * config.DESCRIPTOR_WIDTH ** 2))
-                result.counts["described"] = len(described)
-                result.counts["descriptor"] = descriptor_counts
-            result.times["total"] = sum(result.times.values())
-        return result
+            if variants is None:
+                result.times["total"] = sum(result.times.values())
+                return [result]
+            out = []
+            for variant in variants:
+                with override(variant):
+                    one = copy.copy(result)
+                    one.keypoints, one.arrays, one.counts, one.times = dict(result.keypoints), dict(result.arrays), dict(result.counts), dict(result.times)
+                    one.settings = current_settings()
+                    t = time.perf_counter()
+                    described, descriptor_counts = Descriptor(gradient, sigma).describe_all(oriented)
+                    one.times["descriptor"] = time.perf_counter() - t
+                    one.keypoints["described"] = described
+                    one.arrays["described"] = _original_arrays(bookkeeping, described, refined=True)
+                    one.descriptors = np.array([k.descriptor for k in described]) if described else \
+                        np.zeros((0, config.DESCRIPTOR_ORIENTATION_BINS * config.DESCRIPTOR_WIDTH ** 2))
+                    one.counts["described"] = len(described)
+                    one.counts["descriptor"] = descriptor_counts
+                    one.times["total"] = sum(one.times.values())
+                out.append(one)
+        return out

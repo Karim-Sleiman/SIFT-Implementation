@@ -145,7 +145,8 @@ class Descriptor:
             described.append(new)
         counts["output"] = len(described)
 
-        # self.verify_descriptors(described)
+        if config.VERIFY_CHECKS:
+            self.verify_descriptors(described)
         self.described = described
         self.counts = counts
         return described, counts

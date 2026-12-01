@@ -5,6 +5,7 @@ Pixel i has its centre at coordinate i in every grid (matches scikit-image's res
 import numpy as np
 
 from processing.sigma import Sigma
+import config.config as config
 
 VERIFY_TOL = 1e-9
 VERIFY_OCTAVES = 6 # octaves covered by the self-check
@@ -16,7 +17,8 @@ class Bookkeeping:
         Stores the Sigma schedule and verifies the conversions.
         '''
         self.sigma = sigma
-        # self.verify_bookkeeping()
+        if config.VERIFY_CHECKS:
+            self.verify_bookkeeping()
 
     def position_offset(self) -> float:
         '''

@@ -7,6 +7,7 @@ from config.config import EXTREMA_BORDER, CONTRAST_THRESHOLD, CONTRAST_SCALE_WIT
 from data.keypoint import Keypoint
 from processing.pyramid import Pyramid
 from processing.sigma import Sigma
+import config.config as config
 
 # The 26 neighbour offsets (dj, dy, dx) of a sample in a 3x3x3 neighbourhood.
 NEIGHBOUR_OFFSETS = [(dj, dy, dx) for dj in (-1, 0, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
@@ -96,7 +97,8 @@ class Detection:
         for o in range(self.pyramid.number_of_octaves()):
             candidates.extend(self.find_extrema_in_octave(o))
         self.candidates = candidates
-        # self.verify_extrema(candidates)
+        if config.VERIFY_CHECKS:
+            self.verify_extrema(candidates)
         return candidates
 
     def extrema_counts(self) -> dict:
@@ -264,7 +266,8 @@ class Detection:
             kept.append(refined)
         counts["kept"] = len(kept)
 
-        # self.verify_refinement(kept)
+        if config.VERIFY_CHECKS:
+            self.verify_refinement(kept)
         self.refined = kept
         self.refinement_counts = counts
         return kept, counts
@@ -376,7 +379,8 @@ class Detection:
 
         if counts["negative_det"] + counts["zero_det"] + counts["ratio_too_high"] + counts["kept"] != counts["input"]:
             raise ValueError(f"Edge counts do not add up: {counts}.")
-        # self.verify_edges(kept)
+        if config.VERIFY_CHECKS:
+            self.verify_edges(kept)
         self.final = kept
         self.edge_counts = counts
         return kept, counts

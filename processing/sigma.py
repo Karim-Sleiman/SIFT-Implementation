@@ -4,6 +4,7 @@ Settings for dynamically assigning the gaussian variance to the pyramid and the 
 import numpy as np
 
 from config.config import CAMERA_SIGMA, MIN_OCTAVE_SIZE, DOUBLING_FLAG, SCALE_SAMPLES, BASE_SIGMA
+import config.config as config
 
 class Sigma:
     def __init__(self, sigma_zero=BASE_SIGMA,
@@ -28,7 +29,8 @@ class Sigma:
             raise(ValueError("The number of scale samples must be greater than 0."))
 
         # check schedule consistency
-        # self.verify_schedule()
+        if config.VERIFY_CHECKS:
+            self.verify_schedule()
 
     # Functions for calculating the sigmas and other parameters of the algorithm.
     def k(self):
