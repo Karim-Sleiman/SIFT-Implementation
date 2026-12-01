@@ -1,0 +1,78 @@
+'''
+scikit-image's SIFT as a baseline, returned in the same form as our ExtractionResult (original pixels, unit descriptors).
+'''
+import time
+
+import numpy as np
+import skimage as ski
+
+import config.config as config
+from processing.extractor import ExtractionResult
+
+SKIMAGE_DEFAULT_C_DOG = 0.04 / 3  # scikit-image's default
+
+
+class SkimageExtractor:
+    def __init__(self, c_dog: float = 0.03, convert_angle: bool = True, shift_position: bool = True):
+        '''
+        Paper settings: upsampling 2, 3 scales, sigma_min 1.6, sigma_in 0.5, c_edge 10; c_dog is the DoG threshold.
+        '''
+        self.c_dog = float(c_dog)
+        self.convert_angle = convert_angle  # theta_ours = pi/2 - theta_skimage (it measures from the row axis)
+        self.shift_position = shift_position  # its positions are delta * index; ours put pixel centres at integers
+        self.overrides = {}
+        self.cache_key = f"skimage_c_dog={self.c_dog:.6g}"
+
+    def _detector(self):
+        return ski.feature.SIFT(upsampling=2, n_scales=config.SCALE_SAMPLES, sigma_min=config.BASE_SIGMA,
+                                sigma_in=config.CAMERA_SIGMA, c_dog=self.c_dog, c_edge=config.EDGE_RATIO)
+
+    def extract(self, image: np.ndarray, describe: bool = True, contrast_orientations: bool = False) -> ExtractionResult:
+        '''
+        Oriented keypoints (with descriptors), plus the unique locations as "after_edges".
+        '''
+        result = ExtractionResult()
+        result.image_shape = tuple(int(d) for d in image.shape)
+        result.settings = {"extractor": "skimage", "c_dog": self.c_dog}
+        t = time.perf_counter()
+        sift = self._detector()
+        try:
+            sift.detect_and_extract(np.asarray(image, dtype=np.float64)) if describe else sift.detect(np.asarray(image, dtype=np.float64))
+            rows, cols = sift.positions[:, 0].astype(np.float64), sift.positions[:, 1].astype(np.float64)
+            sigma, theta, octave = sift.sigmas.astype(np.float64), sift.orientations.astype(np.float64), sift.octaves.astype(int)
+            desc = sift.descriptors.astype(np.float64) if describe else None
+        except RuntimeError:  # no keypoints found
+            rows = cols = sigma = theta = np.zeros(0)
+            octave = np.zeros(0, dtype=int)
+            desc = np.zeros((0, 128)) if describe else None
+        result.times["total"] = time.perf_counter() - t
+
+        shift = (0.5 - 0.5 / 2) if self.shift_position else 0.0  # x_ours = delta * index + (0.5 / u - 0.5)
+        x, y = cols - shift, rows - shift
+        if self.convert_angle:
+            theta = np.mod(np.pi / 2 - theta, 2 * np.pi)
+
+        # Group orientation copies by location; copies keep scikit-image's order (first listed, not necessarily highest).
+        keys = np.stack([x, y, sigma], axis=1) if len(x) else np.zeros((0, 3))
+        _, first, parent = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+        parent = parent.ravel()
+        order_loc = np.argsort(first)  # locations in order of first appearance
+        relabel = np.empty_like(order_loc); relabel[order_loc] = np.arange(len(order_loc))
+        parent = relabel[parent] if len(parent) else parent.astype(int)
+        locs = first[order_loc]
+        order = np.argsort(parent, kind="stable")  # copies of one location consecutive
+
+        result.arrays["after_edges"] = {"x": x[locs], "y": y[locs], "sigma": sigma[locs], "theta": np.full(len(locs), np.nan),
+                                        "octave": octave[locs]}
+        result.arrays["oriented"] = {"x": x[order], "y": y[order], "sigma": sigma[order], "theta": theta[order],
+                                     "octave": octave[order], "parent": parent[order].astype(int)}
+        result.counts = {"candidates": float("nan"), "after_contrast": float("nan"), "after_edges": int(len(locs)),
+                         "oriented": int(len(x))}
+        if describe:
+            d = desc[order]
+            norm = np.linalg.norm(d, axis=1, keepdims=True)
+            keep = norm[:, 0] > 0
+            result.arrays["described"] = {k: v[keep] for k, v in result.arrays["oriented"].items() if k != "parent"}
+            result.descriptors = d[keep] / norm[keep]
+            result.counts["described"] = int(keep.sum())
+        return result

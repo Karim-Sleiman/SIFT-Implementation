@@ -19,6 +19,8 @@ SCALE_SAMPLES = 3 # The paper assumes that there are 3 scale samples per octave.
 
 TRUNCATION_FACTOR = 4 # Implementation choice to keep the blurring as close to reality as possible.
 
+VERIFY_CHECKS = True # not in paper: run each stage's self-check after building it; the experiment runner turns this off.
+
 DESCRIPTOR_WIDTH = 4 # n in the paper: n x n array of orientation histograms (section 6.1).
 
 DESCRIPTOR_ORIENTATION_BINS = 8 # r in the paper: orientation bins per histogram (section 6.1).
@@ -46,6 +48,22 @@ ORIENTATION_RADIUS_FACTOR = 3 # not in paper: window radius = 3 x the window sig
 DESCRIPTOR_CELL_FACTOR = 3 # not in paper: one descriptor subregion is 3 x sigma wide.
 
 DESCRIPTOR_CLIP = 0.2 # section 6.1: cap on each unit-vector entry before renormalizing.
+
+MATCH_RATIO = 0.8 # section 7.1: reject a match when nearest / second-nearest distance is above this.
+
+BBF_MAX_CANDIDATES = 200 # section 7.2: Best-Bin-First stops after checking this many database points.
+
+KDTREE_LEAF_SIZE = 1 # not in paper: one point per leaf, so "candidates checked" counts points directly.
+
+SECOND_NEIGHBOUR_DIFFERENT_OBJECT = False # section 7.1: second neighbour must come from a different object (several images per object).
+
+HOUGH_ORIENTATION_BIN = 30 # section 7.3: orientation bin width in degrees.
+
+HOUGH_SCALE_FACTOR = 2 # section 7.3: each scale bin spans a factor of 2.
+
+HOUGH_LOCATION_FRACTION = 0.25 # section 7.3: location bin = this x the training image's largest dimension x the scale.
+
+HOUGH_MIN_VOTES = 3 # section 7.3: a bin needs at least 3 entries to be a cluster.
 
 # Evaluation (not in paper unless stated)
 EVAL_REPEATS = 3 # random transforms per image.

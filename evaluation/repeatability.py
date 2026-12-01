@@ -60,6 +60,19 @@ def candidates(projected: dict, original: dict) -> list:
     return out
 
 
+def within_tolerance(projected: dict, original: dict, index: np.ndarray) -> np.ndarray:
+    '''
+    Per projected keypoint i: original row index[i] is within sigma pixels, sqrt(2) in scale and 15 degrees.
+    '''
+    index = np.asarray(index, dtype=int)
+    ox, oy, os_, ot = (np.asarray(original[k])[index] for k in ("x", "y", "sigma", "theta"))
+    near = np.hypot(ox - projected["x"], oy - projected["y"]) <= projected["sigma"]
+    ratio = os_ / projected["sigma"]
+    scale = (ratio <= SCALE_TOLERANCE) & (ratio >= 1 / SCALE_TOLERANCE)
+    angle = np.abs(np.mod(ot - projected["theta"] + np.pi, 2 * np.pi) - np.pi) <= ORIENTATION_TOLERANCE
+    return near & scale & angle
+
+
 def _agrees(theta: float, others: np.ndarray) -> bool:
     if len(others) == 0:
         return False

@@ -230,3 +230,6 @@ __marimo__/
 
 # test caches (real-data checks)
 tests/_cache/
+
+# tests are gitignored
+tests/*

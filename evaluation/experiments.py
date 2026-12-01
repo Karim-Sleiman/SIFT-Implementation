@@ -1,5 +1,6 @@
 '''
-Phase A experiments (Figures 3, 4, 5, 6, 9 and the doubling claim). Run: python -m evaluation.experiments --help
+Repeatability and nearest-descriptor experiments (Figures 3, 4, 6, 9, the doubling claim, and the scikit-image baseline).
+Run every figure: python -m evaluation.experiments --results-dir <new folder>   (see --help and the README)
 '''
 import argparse
 import csv
@@ -14,31 +15,64 @@ from data.data import Dataloader
 from processing.extractor import Extractor, ExtractionResult
 from evaluation.transforms import sample_parameters, affine_matrix, apply
 from evaluation.repeatability import repeatability, total, COUNT_FIELDS
+from evaluation.matching_eval import build_database, query_packet, evaluate_packet
+from evaluation.baseline import SkimageExtractor, SKIMAGE_DEFAULT_C_DOG
 
+NOISE_VALUES = [round(0.01 * i, 2) for i in range(11)]
+TILT_VALUES = [0, 10, 20, 30, 40, 50]
 EXPERIMENTS = {
-    # name: (config key varied, values, transform field varied, fixed extra overrides)
-    "fig3": ("SCALE_SAMPLES", list(range(1, 9)), None, {}),
-    "fig3_fixed": ("SCALE_SAMPLES", list(range(1, 9)), None, {"CONTRAST_SCALE_WITH_S": False}),
-    "fig4": ("BASE_SIGMA", [round(1.0 + 0.1 * i, 1) for i in range(11)], None, {}),
-    "doubling": ("DOUBLING_FLAG", [True, False], None, {}),
-    "fig6": (None, [round(0.01 * i, 2) for i in range(11)], "noise", {}),
-    "fig9": (None, [0, 10, 20, 30, 40, 50], "tilt_deg", {}),
+    # name: config key varied, its values, transform field varied, fixed overrides, extractor
+    "fig3": dict(key="SCALE_SAMPLES", values=list(range(1, 9))),
+    "fig3_fixed": dict(key="SCALE_SAMPLES", values=list(range(1, 9)), extra={"CONTRAST_SCALE_WITH_S": False}),
+    "fig4": dict(key="BASE_SIGMA", values=[round(1.0 + 0.1 * i, 1) for i in range(11)]),
+    "doubling": dict(key="DOUBLING_FLAG", values=[True, False]),
+    "fig6": dict(field="noise", values=NOISE_VALUES),
+    "fig9": dict(field="tilt_deg", values=TILT_VALUES),
+    "fig6_skimage": dict(field="noise", values=NOISE_VALUES, extractor=("skimage", 0.03)),
+    "fig6_skimage_default": dict(field="noise", values=NOISE_VALUES, extractor=("skimage", SKIMAGE_DEFAULT_C_DOG)),
+    "fig9_skimage": dict(field="tilt_deg", values=TILT_VALUES, extractor=("skimage", 0.03)),
+    "fig9_skimage_default": dict(field="tilt_deg", values=TILT_VALUES, extractor=("skimage", SKIMAGE_DEFAULT_C_DOG)),
 }
+OTHER_FIGURES = ["fig5", "fig8", "fig10_11", "baseline", "demo"]
+ALL = ["fig5", "fig3", "fig3_fixed", "fig4", "doubling", "fig6", "fig9", "fig6_skimage", "fig6_skimage_default",
+       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "demo"]
 
 
-def _cache_path(results_dir: str, overrides: dict, image_name: str) -> str:
-    key = "default" if not overrides else "_".join(f"{k}={v}" for k, v in sorted(overrides.items()))
+def worker_init():
+    '''
+    Experiments skip the per-stage self-checks (they are covered by the tests).
+    '''
+    config.VERIFY_CHECKS = False
+
+
+def make_extractor(spec: dict, value):
+    '''
+    The extractor for one setting of an experiment.
+    '''
+    kind = spec.get("extractor", ("ours",))
+    if kind[0] == "skimage":
+        return SkimageExtractor(kind[1])
+    overrides = dict(spec.get("extra", {}))
+    if spec.get("key"):
+        overrides[spec["key"]] = value
+    return Extractor(overrides)
+
+
+def _cache_path(results_dir: str, extractor, image_name: str) -> str:
+    key = getattr(extractor, "cache_key", None)
+    if key is None:
+        key = "default" if not extractor.overrides else "_".join(f"{k}={v}" for k, v in sorted(extractor.overrides.items()))
     return os.path.join(results_dir, "cache", key, os.path.splitext(image_name)[0] + ".npz")
 
 
-def original_result(results_dir: str, extractor: Extractor, image: np.ndarray, image_name: str) -> ExtractionResult:
+def original_result(results_dir: str, extractor, image: np.ndarray, image_name: str) -> ExtractionResult:
     '''
-    Original-image extraction, cached on disk per setting (written only if absent).
+    Original-image extraction with descriptors, cached on disk per setting (written only if absent).
     '''
-    path = _cache_path(results_dir, extractor.overrides, image_name)
+    path = _cache_path(results_dir, extractor, image_name)
     if os.path.exists(path):
         return ExtractionResult.load(path)
-    result = extractor.extract(image, describe=False)
+    result = extractor.extract(image, describe=True)
     result.save(path)
     return result
 
@@ -50,54 +84,58 @@ def transform_parameters(image_index: int, repeat: int) -> dict:
     return sample_parameters(np.random.default_rng([config.EVAL_SEED, image_index, repeat]), noise=config.EVAL_NOISE)
 
 
-def run_image(results_dir: str, experiment: str, image_index: int, repeats: int):
+def cache_original(results_dir: str, experiment: str, value, image_index: int):
     '''
-    (one row per setting value, per-octave rows) for one image.
+    Extracts and caches one original (run once per distinct setting before the transform tasks).
     '''
-    key, values, field, extra = EXPERIMENTS[experiment]
+    loader = Dataloader(config.DATABASE_MAIN)
+    original_result(results_dir, make_extractor(EXPERIMENTS[experiment], value), loader.get_item(image_index),
+                    loader.all_items()[image_index])
+
+
+def run_task(results_dir: str, experiment: str, value, image_index: int, repeats: int, describe: bool):
+    '''
+    (row, per-octave rows, query packets) for one setting value and one image.
+    '''
+    spec = EXPERIMENTS[experiment]
     loader = Dataloader(config.DATABASE_MAIN)
     name = loader.all_items()[image_index]
     image = loader.get_item(image_index)
-    rows, octave_rows = [], []
-    for value in values:
-        overrides = dict(extra)
-        if key:
-            overrides[key] = value
-        extractor = Extractor(overrides)
-        original = original_result(results_dir, extractor, image, name)
-        row = {"experiment": experiment, "value": value, "image": name, "image_index": image_index, "repeats": repeats,
-               **{f: 0 for f in COUNT_FIELDS},
-               "original_candidates": original.counts["candidates"], "original_after_contrast": original.counts["after_contrast"],
-               "original_after_edges": original.counts["after_edges"], "original_oriented": original.counts["oriented"],
-               "transformed_after_edges": 0, "skipped_repeats": 0,
-               "time_original": round(original.times["total"], 3), "time_transformed": 0.0}
-        by_octave = {}
-        for r in range(repeats):
-            params = transform_parameters(image_index, r)
-            if field:
-                params[field] = value
-            M, _ = affine_matrix(params, image.shape)
-            transformed, mask = apply(image, params)
-            try:
-                t = extractor.extract(transformed, describe=False)
-            except ValueError:  # transformed image smaller than the minimum octave size
-                row["skipped_repeats"] += 1
-                continue
-            per_octave = repeatability(original.arrays["after_edges"], original.arrays["oriented"],
-                                       t.arrays["after_edges"], t.arrays["oriented"], M, mask, config.EVAL_ELIGIBLE_RADIUS)
-            for octave, counts in per_octave.items():
-                entry = by_octave.setdefault(octave, {f: 0 for f in COUNT_FIELDS})
-                for f in COUNT_FIELDS:
-                    entry[f] += counts[f]
-            for f, v in total(per_octave).items():
-                row[f] += v
-            row["transformed_after_edges"] += t.counts["after_edges"]
-            row["time_transformed"] += round(t.times["total"], 3)
-        rows.append(row)
-        for octave in sorted(by_octave):
-            octave_rows.append({"experiment": experiment, "value": value, "image": name, "image_index": image_index,
-                                "octave": octave, **by_octave[octave]})
-    return rows, octave_rows
+    extractor = make_extractor(spec, value)
+    original = original_result(results_dir, extractor, image, name)
+    row = {"experiment": experiment, "value": value, "image": name, "image_index": image_index, "repeats": repeats,
+           **{f: 0 for f in COUNT_FIELDS}, "nearest_eligible": 0, "nearest_correct": 0,
+           "original_candidates": original.counts["candidates"], "original_after_contrast": original.counts["after_contrast"],
+           "original_after_edges": original.counts["after_edges"], "original_oriented": original.counts["oriented"],
+           "transformed_after_edges": 0, "skipped_repeats": 0,
+           "time_original": round(original.times["total"], 3), "time_transformed": 0.0}
+    by_octave, packets = {}, []
+    for r in range(repeats):
+        params = transform_parameters(image_index, r)
+        if spec.get("field"):
+            params[spec["field"]] = value
+        M, _ = affine_matrix(params, image.shape)
+        transformed, mask = apply(image, params)
+        try:
+            t = extractor.extract(transformed, describe=describe)
+        except ValueError:  # transformed image smaller than the minimum octave size
+            row["skipped_repeats"] += 1
+            continue
+        per_octave = repeatability(original.arrays["after_edges"], original.arrays["oriented"],
+                                   t.arrays["after_edges"], t.arrays["oriented"], M, mask, config.EVAL_ELIGIBLE_RADIUS)
+        for octave, counts in per_octave.items():
+            entry = by_octave.setdefault(octave, {f: 0 for f in COUNT_FIELDS})
+            for f in COUNT_FIELDS:
+                entry[f] += counts[f]
+        for f, v in total(per_octave).items():
+            row[f] += v
+        row["transformed_after_edges"] += t.counts["after_edges"]
+        row["time_transformed"] += round(t.times["total"], 3)
+        if describe:
+            packets.append(query_packet(t, mask, M))
+    octave_rows = [{"experiment": experiment, "value": value, "image": name, "image_index": image_index, "octave": o, **by_octave[o]}
+                   for o in sorted(by_octave)]
+    return row, octave_rows, packets
 
 
 RATES = {  # name: (numerator, denominator)
@@ -105,6 +143,7 @@ RATES = {  # name: (numerator, denominator)
     "orientation": ("orientation_matched", "orientation_eligible"),
     "cond_highest": ("cond_highest_agree", "cond_locations"),
     "cond_all": ("cond_all_agree", "cond_copies"),
+    "nearest": ("nearest_correct", "nearest_eligible"),
 }
 
 
@@ -129,6 +168,8 @@ def summarize(rows: list) -> list:
             entry[f"{rate}_denominator"] = eligible
         for count in ("original_candidates", "original_after_contrast", "original_after_edges", "original_oriented"):
             entry[f"mean_{count}"] = float(np.mean([r[count] for r in group]))
+        done = [r["repeats"] - r["skipped_repeats"] for r in group]
+        entry["mean_nearest_correct_per_transform"] = float(np.mean([r["nearest_correct"] / d for r, d in zip(group, done) if d > 0]))
         entry["mean_time_original"] = float(np.mean([r["time_original"] for r in group]))
         entry["skipped_repeats"] = sum(r["skipped_repeats"] for r in group)
         summary.append(entry)
@@ -144,7 +185,7 @@ def summarize_octaves(octave_rows: list) -> list:
     for value, octave in keys:
         group = [r for r in octave_rows if r["value"] == value and r["octave"] == octave]
         entry = {"value": value, "octave": octave}
-        for rate, (num, den) in RATES.items():
+        for rate, (num, den) in list(RATES.items())[:4]:
             n, d = sum(r[num] for r in group), sum(r[den] for r in group)
             entry[f"{rate}_pooled_pct"] = 100 * n / d if d else float("nan")
             entry[f"{rate}_denominator"] = d
@@ -170,28 +211,59 @@ def outputs(results_dir: str, experiment: str) -> list:
     if experiment == "fig5":
         return [os.path.join(data, "fig5_result.npz"), os.path.join(data, "fig5_counts.csv"),
                 os.path.join(results_dir, "figures", "fig5.png")]
+    if experiment in OTHER_FIGURES:
+        from evaluation import phase_b
+        return phase_b.outputs(results_dir, experiment)
     return [os.path.join(data, f"{experiment}_{part}.csv") for part in ("rows", "summary", "octave_rows", "octave_summary")]
 
 
-def run_experiment(results_dir: str, experiment: str, images: list, repeats: int, workers: int):
+def load_originals(results_dir: str, extractor, images: list) -> list:
     '''
-    Runs one experiment over the images in parallel and writes its CSVs.
+    Cached original extractions (with descriptors) of the given images for one setting.
     '''
+    names = Dataloader(config.DATABASE_MAIN).all_items()
+    return [ExtractionResult.load(_cache_path(results_dir, extractor, names[i])) for i in images]
+
+
+def run_experiment(results_dir: str, experiment: str, images: list, repeats: int, workers: int, describe: bool = True):
+    '''
+    Runs one experiment over the images in parallel, scores nearest descriptors per setting, and writes its CSVs.
+    '''
+    spec = EXPERIMENTS[experiment]
     start = time.perf_counter()
-    rows, octave_rows = [], []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(run_image, results_dir, experiment, i, repeats) for i in images]
+    results = []
+    tasks = [(value, i) for value in spec["values"] for i in images]
+    names = Dataloader(config.DATABASE_MAIN).all_items()
+    distinct = {}  # one original extraction per (setting, image), shared by values that only change the transform
+    for v, i in tasks:
+        distinct.setdefault(_cache_path(results_dir, make_extractor(spec, v), names[i]), (v, i))
+    with ProcessPoolExecutor(max_workers=workers, initializer=worker_init) as pool:
+        list(pool.map(cache_original, *zip(*[(results_dir, experiment, v, i) for v, i in distinct.values()])))
+        futures = [pool.submit(run_task, results_dir, experiment, v, i, repeats, describe) for v, i in tasks]
         for n, future in enumerate(as_completed(futures), 1):
-            r, o = future.result()
-            rows.extend(r); octave_rows.extend(o)
-            print(f"  {experiment}: {n}/{len(images)} images done ({time.perf_counter() - start:.0f} s)", flush=True)
-    rows.sort(key=lambda r: (str(r["value"]), r["image_index"]))
-    octave_rows.sort(key=lambda r: (str(r["value"]), r["image_index"], r["octave"]))
+            results.append(future.result())
+            if n % len(images) == 0 or n == len(tasks):
+                print(f"  {experiment}: {n}/{len(tasks)} (setting, image) tasks done ({time.perf_counter() - start:.0f} s)", flush=True)
+
+    if describe:  # nearest descriptor in a database of every original at the same setting
+        for value in spec["values"]:
+            group = [res for res in results if res[0]["value"] == value]
+            database = build_database(load_originals(results_dir, make_extractor(spec, value), images), images)
+            for row, _, packets in group:
+                for packet in packets:
+                    found = evaluate_packet(packet, database, row["image_index"])
+                    row["nearest_eligible"] += len(found["correct"])
+                    row["nearest_correct"] += int(found["correct"].sum())
+        print(f"  {experiment}: nearest-descriptor scoring done ({time.perf_counter() - start:.0f} s)", flush=True)
+
+    rows = sorted((res[0] for res in results), key=lambda r: (str(r["value"]), r["image_index"]))
+    octave_rows = sorted((o for res in results for o in res[1]), key=lambda r: (str(r["value"]), r["image_index"], r["octave"]))
     rows_path, summary_path, octave_rows_path, octave_summary_path = outputs(results_dir, experiment)
     write_csv(rows_path, rows)
     write_csv(summary_path, summarize(rows))
     write_csv(octave_rows_path, octave_rows)
     write_csv(octave_summary_path, summarize_octaves(octave_rows))
+    return time.perf_counter() - start
 
 
 def run_figure5(results_dir: str, image_index: int):
@@ -204,15 +276,29 @@ def run_figure5(results_dir: str, image_index: int):
     return result
 
 
+def _log_time(results_dir: str, experiment: str, seconds: float, images: int, repeats: int, workers: int):
+    path = os.path.join(results_dir, "data", "runtimes.csv")
+    new = not os.path.exists(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["experiment", "seconds", "images", "repeats", "workers"])
+        w.writerow([experiment, round(seconds), images, repeats, workers])
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Phase A repeatability experiments.")
+    parser = argparse.ArgumentParser(description="Repeatability and matching experiments (Lowe 2004, Phase A and B).")
     parser.add_argument("--results-dir", required=True, help="output folder; existing outputs are never overwritten")
-    parser.add_argument("--experiments", nargs="+", default=["fig5"] + list(EXPERIMENTS), choices=["fig5"] + list(EXPERIMENTS))
+    parser.add_argument("--experiments", nargs="+", default=ALL, choices=ALL, help="default: all of them")
     parser.add_argument("--images", type=int, default=None, help="use only the first N images")
     parser.add_argument("--repeats", type=int, default=config.EVAL_REPEATS)
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     parser.add_argument("--fig5-image", type=int, default=8)
+    parser.add_argument("--demo-image", type=int, default=8, help="index of the demo image (8 = kodim01)")
+    parser.add_argument("--no-describe", action="store_true", help="Phase A only: skip descriptors and the nearest-descriptor curve")
     args = parser.parse_args()
+    worker_init()
 
     # Check every output before computing anything.
     clashes = [p for e in args.experiments for p in outputs(args.results_dir, e) if os.path.exists(p)]
@@ -222,14 +308,20 @@ def main():
     n_images = len(Dataloader(config.DATABASE_MAIN).all_items())
     images = list(range(n_images if args.images is None else min(args.images, n_images)))
     from visualization import plots
+    from evaluation import phase_b
     for experiment in args.experiments:
         print(f"{experiment}: {len(images)} images x {args.repeats} transforms, {args.workers} workers", flush=True)
+        start = time.perf_counter()
         if experiment == "fig5":
             plots.plot_figure5(args.results_dir, run_figure5(args.results_dir, args.fig5_image),
                                Dataloader(config.DATABASE_MAIN).get_item(args.fig5_image))
-            continue
-        run_experiment(args.results_dir, experiment, images, args.repeats, args.workers)
-        plots.plot_experiment(args.results_dir, experiment, n_images=len(images), repeats=args.repeats)
+        elif experiment in EXPERIMENTS:
+            run_experiment(args.results_dir, experiment, images, args.repeats, args.workers, not args.no_describe)
+            plots.plot_experiment(args.results_dir, experiment, n_images=len(images), repeats=args.repeats)
+        else:
+            phase_b.run(args.results_dir, experiment, images, args.repeats, args.workers, demo_image=args.demo_image)
+        _log_time(args.results_dir, experiment, time.perf_counter() - start, len(images), args.repeats, args.workers)
+        print(f"{experiment}: done in {time.perf_counter() - start:.0f} s", flush=True)
     plots.plot_extras(args.results_dir, n_images=len(images), repeats=args.repeats)
 
 
