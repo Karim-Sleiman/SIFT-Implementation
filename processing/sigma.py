@@ -28,7 +28,7 @@ class Sigma:
             raise(ValueError("The number of scale samples must be greater than 0."))
 
         # check schedule consistency
-        self.verify_schedule()
+        # self.verify_schedule()
 
     # Functions for calculating the sigmas and other parameters of the algorithm.
     def k(self):

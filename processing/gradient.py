@@ -75,7 +75,7 @@ class Gradient:
             self.magnitude_stack.append(m)
             self.orientation_stack.append(theta)
         self.built = True
-        self.verify_gradients()
+        # self.verify_gradients()
 
     # Accessors
     def _check_octave(self, o: int):

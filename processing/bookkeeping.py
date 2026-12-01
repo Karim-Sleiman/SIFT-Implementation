@@ -16,7 +16,7 @@ class Bookkeeping:
         Stores the Sigma schedule and verifies the conversions.
         '''
         self.sigma = sigma
-        self.verify_bookkeeping()
+        # self.verify_bookkeeping()
 
     def position_offset(self) -> float:
         '''

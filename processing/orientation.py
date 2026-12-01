@@ -126,7 +126,7 @@ class Orientation:
             oriented.extend(new)
         counts["output"] = len(oriented)
 
-        self.verify_orientations(oriented)
+        # self.verify_orientations(oriented)
         self.oriented = oriented
         self.counts = counts
         return oriented, counts

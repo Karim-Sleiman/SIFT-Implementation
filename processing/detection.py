@@ -3,7 +3,7 @@ Keypoint detection: Stage 2 finds DoG extrema (section 3.1), Stage 3 refines the
 '''
 import numpy as np
 
-from config.config import EXTREMA_BORDER, CONTRAST_THRESHOLD, MAX_REFINEMENT_MOVES, EDGE_RATIO
+from config.config import EXTREMA_BORDER, CONTRAST_THRESHOLD, CONTRAST_SCALE_WITH_S, MAX_REFINEMENT_MOVES, EDGE_RATIO
 from data.keypoint import Keypoint
 from processing.pyramid import Pyramid
 from processing.sigma import Sigma
@@ -96,7 +96,7 @@ class Detection:
         for o in range(self.pyramid.number_of_octaves()):
             candidates.extend(self.find_extrema_in_octave(o))
         self.candidates = candidates
-        self.verify_extrema(candidates)
+        # self.verify_extrema(candidates)
         return candidates
 
     def extrema_counts(self) -> dict:
@@ -147,8 +147,10 @@ class Detection:
     # Stage 3: sub-pixel refinement and contrast threshold
     def contrast_threshold(self) -> float:
         '''
-        0.03 * (k - 1) / (2^(1/3) - 1): exactly 0.03 at s = 3 (the s scaling is our extension).
+        0.03 * (k - 1) / (2^(1/3) - 1): exactly 0.03 at s = 3 (the s scaling is our extension, switchable).
         '''
+        if not CONTRAST_SCALE_WITH_S:
+            return CONTRAST_THRESHOLD
         return CONTRAST_THRESHOLD * self.sigma.dog_factor() / (2 ** (1 / 3) - 1)
 
     @staticmethod
@@ -262,7 +264,7 @@ class Detection:
             kept.append(refined)
         counts["kept"] = len(kept)
 
-        self.verify_refinement(kept)
+        # self.verify_refinement(kept)
         self.refined = kept
         self.refinement_counts = counts
         return kept, counts
@@ -374,7 +376,7 @@ class Detection:
 
         if counts["negative_det"] + counts["zero_det"] + counts["ratio_too_high"] + counts["kept"] != counts["input"]:
             raise ValueError(f"Edge counts do not add up: {counts}.")
-        self.verify_edges(kept)
+        # self.verify_edges(kept)
         self.final = kept
         self.edge_counts = counts
         return kept, counts

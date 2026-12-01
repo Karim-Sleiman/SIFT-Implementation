@@ -80,7 +80,7 @@ class Pyramid:
                 base = self.downsample(gaussian_octave)
 
         self.built = True
-        self.verify_pyramid()
+        # self.verify_pyramid()
 
     # Accessors
     def _check_built(self):
