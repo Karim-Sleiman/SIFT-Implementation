@@ -40,3 +40,7 @@ ORIENTATION_SIGMA_FACTOR = 1.5 # section 5: window sigma = 1.5 x the keypoint sc
 ORIENTATION_PEAK_RATIO = 0.8 # section 5: extra orientations for local peaks within 80% of the highest.
 
 ORIENTATION_RADIUS_FACTOR = 3 # not in paper: window radius = 3 x the window sigma.
+
+DESCRIPTOR_CELL_FACTOR = 3 # not in paper: one descriptor subregion is 3 x sigma wide.
+
+DESCRIPTOR_CLIP = 0.2 # section 6.1: cap on each unit-vector entry before renormalizing.
