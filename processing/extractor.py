@@ -64,11 +64,11 @@ def _original_arrays(bookkeeping: Bookkeeping, keypoints: list, refined: bool) -
     '''
     if not keypoints:
         empty = np.zeros(0)
-        return {"x": empty, "y": empty.copy(), "sigma": empty.copy(), "theta": empty.copy()}
+        return {"x": empty, "y": empty.copy(), "sigma": empty.copy(), "theta": empty.copy(), "octave": np.zeros(0, dtype=int)}
+    o = np.array([k.octave for k in keypoints])
     if refined:
         x, y, s, t = bookkeeping.keypoint_to_original(keypoints)
-        return {"x": x, "y": y, "sigma": s, "theta": t}
-    o = np.array([k.octave for k in keypoints])
+        return {"x": x, "y": y, "sigma": s, "theta": t, "octave": o}
     xs, ys = np.zeros(len(keypoints)), np.zeros(len(keypoints))
     sig = np.zeros(len(keypoints))
     for i, k in enumerate(keypoints):
@@ -165,6 +165,9 @@ class Extractor:
             result.arrays["candidates"] = _original_arrays(bookkeeping, detection.candidates, refined=False)
             for name in ("after_contrast", "after_edges", "oriented"):
                 result.arrays[name] = _original_arrays(bookkeeping, result.keypoints[name], refined=True)
+            # Link each oriented copy to its after-edges location (copies of one location are consecutive, highest peak first).
+            location = {(k.octave, k.level, k.x, k.y): i for i, k in enumerate(after_edges)}
+            result.arrays["oriented"]["parent"] = np.array([location[(k.octave, k.level, k.x, k.y)] for k in oriented], dtype=int)
             if contrast_orientations:  # display only: highest-peak angle for the after-contrast and after-edges keypoints
                 for name, kps in (("after_contrast", detection.refined), ("after_edges", after_edges)):
                     angles = [orientation.peak_angles(k) for k in kps]

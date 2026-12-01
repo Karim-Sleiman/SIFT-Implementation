@@ -7,6 +7,8 @@ from scipy.spatial import cKDTree
 
 SCALE_TOLERANCE = np.sqrt(2) # section 3.2
 ORIENTATION_TOLERANCE = np.radians(15) # section 5
+COUNT_FIELDS = ("location_eligible", "location_matched", "orientation_eligible", "orientation_matched",
+                "cond_locations", "cond_highest_agree", "cond_copies", "cond_all_agree")
 
 
 def project_to_original(arrays: dict, matrix: np.ndarray) -> dict:
@@ -41,41 +43,90 @@ def eligible(arrays: dict, mask: np.ndarray, radius_factor: float) -> np.ndarray
     return ok
 
 
-def match(projected: dict, original: dict, use_orientation: bool) -> np.ndarray:
+def candidates(projected: dict, original: dict) -> list:
     '''
-    True for each projected keypoint with an original keypoint within sigma pixels, sqrt(2) in scale (and 15 degrees).
+    For each projected keypoint, the original indices within sigma pixels and sqrt(2) in scale.
     '''
     n = len(projected["x"])
-    found = np.zeros(n, dtype=bool)
     if n == 0 or len(original["x"]) == 0:
-        return found
+        return [np.zeros(0, dtype=int) for _ in range(n)]
     tree = cKDTree(np.column_stack([original["x"], original["y"]]))
     neighbours = tree.query_ball_point(np.column_stack([projected["x"], projected["y"]]), r=projected["sigma"])
-    for i, candidates in enumerate(neighbours):
-        if not candidates:
-            continue
-        c = np.array(candidates)
+    out = []
+    for i, near in enumerate(neighbours):
+        c = np.array(near, dtype=int)
         ratio = original["sigma"][c] / projected["sigma"][i]
-        ok = (ratio <= SCALE_TOLERANCE) & (ratio >= 1 / SCALE_TOLERANCE)
-        if use_orientation:
-            diff = np.abs(np.mod(original["theta"][c] - projected["theta"][i] + np.pi, 2 * np.pi) - np.pi)
-            ok &= diff <= ORIENTATION_TOLERANCE
-        found[i] = bool(ok.any())
-    return found
+        out.append(c[(ratio <= SCALE_TOLERANCE) & (ratio >= 1 / SCALE_TOLERANCE)])
+    return out
+
+
+def _agrees(theta: float, others: np.ndarray) -> bool:
+    if len(others) == 0:
+        return False
+    return bool((np.abs(np.mod(others - theta + np.pi, 2 * np.pi) - np.pi) <= ORIENTATION_TOLERANCE).any())
 
 
 def repeatability(original_edges: dict, original_oriented: dict, transformed_edges: dict, transformed_oriented: dict,
                   matrix: np.ndarray, mask: np.ndarray, radius_factor: float) -> dict:
     '''
-    Eligible and matched counts for location+scale (after-edges lists) and +orientation (oriented lists).
+    Counts per transformed-keypoint octave: {octave: {field: count}} for the fields in COUNT_FIELDS.
     '''
-    out = {}
-    for name, (orig, trans, use_ori) in {"location": (original_edges, transformed_edges, False),
-                                         "orientation": (original_oriented, transformed_oriented, True)}.items():
-        keep = eligible(trans, mask, radius_factor)
-        subset = {k: v[keep] for k, v in trans.items() if v is not None}
-        projected = project_to_original(subset, matrix)
-        matched = match(projected, orig, use_ori)
-        out[f"{name}_eligible"] = int(keep.sum())
-        out[f"{name}_matched"] = int(matched.sum())
-    return out
+    per_octave = {}
+    def add(octave, field, value=1):
+        entry = per_octave.setdefault(int(octave), {f: 0 for f in COUNT_FIELDS})
+        entry[field] += int(value)
+
+    # Location and scale, on the after-edges lists (one per location).
+    keep = eligible(transformed_edges, mask, radius_factor)
+    loc_idx = np.flatnonzero(keep)
+    projected = project_to_original({k: transformed_edges[k][loc_idx] for k in ("x", "y", "sigma")}, matrix)
+    loc_cands = candidates(projected, original_edges)
+    matched_loc = {}
+    for i, c in zip(loc_idx, loc_cands):
+        octave = transformed_edges["octave"][i]
+        add(octave, "location_eligible")
+        if len(c):
+            add(octave, "location_matched")
+            matched_loc[i] = c
+
+    # Location, scale and orientation, on the oriented lists (one per orientation); eligibility follows the location.
+    t_par, o_par = transformed_oriented["parent"], original_oriented["parent"]
+    ori_idx = np.flatnonzero(keep[t_par]) if len(t_par) else np.zeros(0, dtype=int)
+    t_proj = project_to_original({k: transformed_oriented[k][ori_idx] for k in ("x", "y", "sigma", "theta")}, matrix)
+    ori_cands = candidates(t_proj, original_oriented)
+    t_theta = {int(j): th for j, th in zip(ori_idx, t_proj["theta"] if len(ori_idx) else [])}
+    for j, c in zip(ori_idx, ori_cands):
+        octave = transformed_oriented["octave"][j]
+        add(octave, "orientation_eligible")
+        if _agrees(t_theta[int(j)], original_oriented["theta"][c]):
+            add(octave, "orientation_matched")
+
+    # Orientation agreement among location-and-scale matches (the paper's conditional rate, section 5).
+    orig_copies = {}
+    for k, p in enumerate(o_par):
+        orig_copies.setdefault(int(p), []).append(k)
+    trans_copies = {}
+    for j in ori_idx:
+        trans_copies.setdefault(int(t_par[j]), []).append(int(j))
+    for i, c in matched_loc.items():
+        copies = trans_copies.get(int(i), [])
+        if not copies:
+            continue
+        octave = transformed_edges["octave"][i]
+        highest_original = np.array([original_oriented["theta"][orig_copies[int(m)][0]] for m in c if int(m) in orig_copies])
+        all_original = np.array([original_oriented["theta"][k] for m in c for k in orig_copies.get(int(m), [])])
+        add(octave, "cond_locations")
+        if _agrees(t_theta[copies[0]], highest_original):
+            add(octave, "cond_highest_agree")
+        for j in copies:
+            add(octave, "cond_copies")
+            if _agrees(t_theta[j], all_original):
+                add(octave, "cond_all_agree")
+    return per_octave
+
+
+def total(per_octave: dict) -> dict:
+    '''
+    Sums the per-octave counts.
+    '''
+    return {f: sum(entry[f] for entry in per_octave.values()) for f in COUNT_FIELDS}

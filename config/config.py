@@ -29,6 +29,8 @@ EXTREMA_BORDER = 1 # not in paper: the minimum needed for a full 3x3x3 neighbour
 
 CONTRAST_THRESHOLD = 0.03 # section 4, for pixel values in [0, 1], stated for s = 3.
 
+CONTRAST_SCALE_WITH_S = True # not in paper: scale the threshold by (k - 1) / (2^(1/3) - 1); False keeps 0.03 for every s.
+
 MAX_REFINEMENT_MOVES = 5 # not in paper: moves allowed before an unconverged candidate is discarded.
 
 EDGE_RATIO = 10 # section 4.1: r, the largest allowed ratio between principal curvatures.
