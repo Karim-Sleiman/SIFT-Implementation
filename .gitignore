@@ -12,6 +12,9 @@ sandbox.py
 # gitignore database
 /data/database
 
+# gitignore results
+/results/*
+
 # Distribution / packaging
 .Python
 build/

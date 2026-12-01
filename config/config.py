@@ -44,3 +44,14 @@ ORIENTATION_RADIUS_FACTOR = 3 # not in paper: window radius = 3 x the window sig
 DESCRIPTOR_CELL_FACTOR = 3 # not in paper: one descriptor subregion is 3 x sigma wide.
 
 DESCRIPTOR_CLIP = 0.2 # section 6.1: cap on each unit-vector entry before renormalizing.
+
+# Evaluation (not in paper unless stated)
+EVAL_REPEATS = 3 # random transforms per image.
+
+EVAL_SEED = 2004 # base seed; every image and repeat gets its own fixed stream.
+
+EVAL_NOISE = 0.01 # base image noise, +-1% uniform (section 3.2).
+
+EVAL_ELIGIBLE_RADIUS = 3 # a transformed keypoint counts only if every pixel within this many sigma is valid.
+
+RESULTS_DIR = r"./results"

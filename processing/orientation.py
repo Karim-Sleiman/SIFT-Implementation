@@ -9,7 +9,6 @@ from processing.gradient import Gradient
 from processing.sigma import Sigma
 
 TWO_PI = 2 * np.pi
-BIN_WIDTH = TWO_PI / ORIENTATION_BINS
 VERIFY_SAMPLE = 50 # keypoints whose histograms verify_orientations rebuilds
 VERIFY_TOL = 1e-9
 
@@ -68,7 +67,7 @@ class Orientation:
         36-bin histogram; bin i covers [10i, 10(i+1)) degrees, each sample adds its weight to one bin.
         '''
         _, theta, weight = samples
-        bins = np.minimum((theta / BIN_WIDTH).astype(int), ORIENTATION_BINS - 1) # guard float rounding at 2pi
+        bins = np.minimum((theta / (TWO_PI / ORIENTATION_BINS)).astype(int), ORIENTATION_BINS - 1) # guard float rounding at 2pi
         return np.bincount(bins, weights=weight, minlength=ORIENTATION_BINS).astype(np.float64)
 
     @staticmethod
@@ -96,7 +95,7 @@ class Orientation:
         denominator = hl - 2 * hc + hr
         delta = 0.0 if denominator == 0 else 0.5 * (hl - hr) / denominator
         delta = min(max(delta, -0.5), 0.5)
-        angle = ((i + 0.5 + delta) * BIN_WIDTH) % TWO_PI
+        angle = ((i + 0.5 + delta) * TWO_PI / n) % TWO_PI
         return 0.0 if angle >= TWO_PI else angle
 
     def peak_angles(self, keypoint: Keypoint) -> list:
