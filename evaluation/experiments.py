@@ -35,7 +35,7 @@ EXPERIMENTS = {
 }
 OTHER_FIGURES = ["fig5", "fig8", "fig10_11", "baseline", "demo"]
 ALL = ["fig5", "fig3", "fig3_fixed", "fig4", "doubling", "fig6", "fig9", "fig6_skimage", "fig6_skimage_default",
-       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "demo"]
+       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "demo", "comparison"]
 
 
 def worker_init():
@@ -211,6 +211,9 @@ def outputs(results_dir: str, experiment: str) -> list:
     if experiment == "fig5":
         return [os.path.join(data, "fig5_result.npz"), os.path.join(data, "fig5_counts.csv"),
                 os.path.join(results_dir, "figures", "fig5.png")]
+    if experiment == "comparison":
+        from evaluation import comparison
+        return comparison.outputs(results_dir)
     if experiment in OTHER_FIGURES:
         from evaluation import phase_b
         return phase_b.outputs(results_dir, experiment)
@@ -315,6 +318,9 @@ def main():
         if experiment == "fig5":
             plots.plot_figure5(args.results_dir, run_figure5(args.results_dir, args.fig5_image),
                                Dataloader(config.DATABASE_MAIN).get_item(args.fig5_image))
+        elif experiment == "comparison":
+            from evaluation import comparison
+            comparison.run(args.results_dir, images, args.repeats, args.workers)
         elif experiment in EXPERIMENTS:
             run_experiment(args.results_dir, experiment, images, args.repeats, args.workers, not args.no_describe)
             plots.plot_experiment(args.results_dir, experiment, n_images=len(images), repeats=args.repeats)
