@@ -35,7 +35,9 @@ EXPERIMENTS = {
 }
 OTHER_FIGURES = ["fig5", "fig8", "fig10_11", "baseline", "demo"]
 ALL = ["fig5", "fig3", "fig3_fixed", "fig4", "doubling", "fig6", "fig9", "fig6_skimage", "fig6_skimage_default",
-       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "demo", "comparison"]
+       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "demo", "comparison", "histogram_smoothing",
+       "pipeline", "all_images", "speed", "bootstrap"]
+REPORT_EXTRAS = ["histogram_smoothing", "pipeline", "all_images", "speed", "bootstrap"]  # bootstrap reads the CSVs written above
 
 
 def worker_init():
@@ -214,10 +216,32 @@ def outputs(results_dir: str, experiment: str) -> list:
     if experiment == "comparison":
         from evaluation import comparison
         return comparison.outputs(results_dir)
+    if experiment in REPORT_EXTRAS:
+        return _extra_module(experiment).outputs(results_dir)
     if experiment in OTHER_FIGURES:
         from evaluation import phase_b
         return phase_b.outputs(results_dir, experiment)
     return [os.path.join(data, f"{experiment}_{part}.csv") for part in ("rows", "summary", "octave_rows", "octave_summary")]
+
+
+def _extra_module(experiment: str):
+    import importlib
+    return importlib.import_module({"histogram_smoothing": "evaluation.histogram_smoothing", "pipeline": "visualization.pipeline_steps",
+                                    "all_images": "visualization.all_images", "speed": "evaluation.speed",
+                                    "bootstrap": "evaluation.bootstrap"}[experiment])
+
+
+def run_extra(experiment: str, results_dir: str, images: list, repeats: int, workers: int):
+    '''The report extras; speed runs in its own process so its one-thread settings apply before NumPy loads.'''
+    if experiment == "speed":
+        import subprocess, sys
+        subprocess.run([sys.executable, "-m", "evaluation.speed", "--results-dir", results_dir], check=True)
+    elif experiment == "histogram_smoothing":
+        _extra_module(experiment).run(results_dir, images, repeats, workers)
+    elif experiment == "bootstrap":
+        _extra_module(experiment).run(results_dir, [results_dir])
+    else:
+        _extra_module(experiment).run(results_dir)
 
 
 def load_originals(results_dir: str, extractor, images: list) -> list:
@@ -321,6 +345,8 @@ def main():
         elif experiment == "comparison":
             from evaluation import comparison
             comparison.run(args.results_dir, images, args.repeats, args.workers)
+        elif experiment in REPORT_EXTRAS:
+            run_extra(experiment, args.results_dir, images, args.repeats, args.workers)
         elif experiment in EXPERIMENTS:
             run_experiment(args.results_dir, experiment, images, args.repeats, args.workers, not args.no_describe)
             plots.plot_experiment(args.results_dir, experiment, n_images=len(images), repeats=args.repeats)

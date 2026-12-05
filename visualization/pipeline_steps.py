@@ -530,19 +530,21 @@ def write_selected(p: Pipeline, examples: dict, path: str):
                              f"{kp.contrast:.6f}", RULES[role]])
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Step-by-step figures of the SIFT pipeline.")
-    parser.add_argument("--results-dir", default="results", help="existing outputs are never overwritten")
-    parser.add_argument("--image", type=int, default=8, help="image index (8 = kodim01)")
-    args = parser.parse_args()
-    folder = os.path.join(args.results_dir, "figures", "pipeline")
-    csv_path = os.path.join(args.results_dir, "data", "pipeline", "selected_keypoints.csv")
-    clashes = [q for q in [os.path.join(folder, f) for f in FIGURES] + [csv_path] if os.path.exists(q)]
+def outputs(results_dir: str) -> list:
+    folder = os.path.join(results_dir, "figures", "pipeline")
+    return [os.path.join(folder, f) for f in FIGURES] + [os.path.join(results_dir, "data", "pipeline", "selected_keypoints.csv")]
+
+
+def run(results_dir: str, image_index: int = 8):
+    '''Builds every stage on one image and draws all the panels.'''
+    paths = outputs(results_dir)
+    clashes = [q for q in paths if os.path.exists(q)]
     if clashes:
         raise SystemExit("Refusing to overwrite existing outputs:\n  " + "\n  ".join(clashes))
+    folder, csv_path = os.path.dirname(paths[0]), paths[-1]
     os.makedirs(folder, exist_ok=True)
     config.VERIFY_CHECKS = False
-    p = Pipeline(Dataloader(config.DATABASE_MAIN).get_item(args.image))
+    p = Pipeline(Dataloader(config.DATABASE_MAIN).get_item(image_index))
     examples = select(p)
     figure_input(p, folder)
     figure_gaussian(p, folder)
@@ -555,8 +557,16 @@ def main():
     write_selected(p, examples, csv_path)
     print(f"candidates {len(p.candidates)}, after contrast {len(p.refined)} (contrast removed {len(p.low_contrast)}), "
           f"after edges {len(p.final)} (edge removed {len(p.edge_removed)}), oriented {len(p.oriented)}, described {len(p.described)}")
-    for name in FIGURES + [csv_path]:
+    for name in paths:
         print("saved", name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Step-by-step figures of the SIFT pipeline.")
+    parser.add_argument("--results-dir", default="results", help="existing outputs are never overwritten")
+    parser.add_argument("--image", type=int, default=8, help="image index (8 = kodim01)")
+    args = parser.parse_args()
+    run(args.results_dir, args.image)
 
 
 if __name__ == "__main__":

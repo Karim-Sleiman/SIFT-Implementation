@@ -11,8 +11,8 @@ A from-scratch implementation of SIFT (Lowe, *Distinctive Image Features from Sc
 | `utils/` | Gaussian kernels, separable convolution and border handling (`maths.py`). |
 | `processing/` | The pipeline. Stage 1: `sigma.py` and `pyramid.py` (scale space). Stages 2–4: `detection.py` (extrema, refinement, edges). `gradient.py`. Stage 5: `orientation.py`. Stage 6: `descriptor.py`. `bookkeeping.py` converts octave to original-image coordinates. `extractor.py` runs it all with temporary config overrides. |
 | `matching/` | Stage 7: `exact.py` (brute force), `kdtree.py` and `bbf.py` (Best-Bin-First), `ratio.py` (distance-ratio test), `database.py`. Stage 8: `hough.py` (pose clustering). |
-| `evaluation/` | Random transforms, repeatability counting, nearest-descriptor scoring, the scikit-image and OpenCV adapters (`baseline.py`), and the experiment runner (`experiments.py`, `phase_b.py`, `comparison.py`), and the histogram smoothing experiment (`histogram_smoothing.py`). |
-| `visualization/` | Every figure (`plots.py`, `comparison_plots.py`) and the matching demo (`demo.py`), and the step-by-step pipeline figures (`pipeline_steps.py`). |
+| `evaluation/` | Random transforms, repeatability counting, nearest-descriptor scoring, the scikit-image and OpenCV adapters (`baseline.py`), and the experiment runner (`experiments.py`, `phase_b.py`, `comparison.py`), the histogram smoothing experiment (`histogram_smoothing.py`), bootstrap intervals (`bootstrap.py`), the speed comparison (`speed.py`), and shared PNG/PDF and CSV/Markdown output helpers (`report_io.py`). |
+| `visualization/` | Every figure (`plots.py`, `comparison_plots.py`) and the matching demo (`demo.py`), the step-by-step pipeline figures (`pipeline_steps.py`), the all-images overlays (`all_images.py`), and the figures with confidence intervals (`ci_plots.py`). |
 | `tests/` | 15 test scripts and a runner. |
 | `results/` | Outputs (git-ignored). Each run writes `data/*.csv` and `figures/*.png` into its own folder and never overwrites existing files. |
 
@@ -24,7 +24,7 @@ pip install -r requirements.txt
 
 Every command runs from the repository root.
 
-**Every experiment** (about 3.8 hours on 14 worker processes):
+**Every experiment** (about 4 hours on 14 worker processes):
 
 ```
 python -m evaluation.experiments --results-dir results/my_run
@@ -48,6 +48,13 @@ python -m evaluation.experiments --results-dir results/my_run
 | `baseline` | Single-process timing and the comparison table (needs the three `fig6*` runs first) | 6 min |
 | `demo` | Matching demo on kodim01 | 6 s |
 | `comparison` | Ours vs scikit-image vs OpenCV (five methods) on the same images, transforms and seeds: default table, noise and tilt sweeps, timing. Writes `data/comparison/`, `figures/comparison/` and `comparison_summary.md` | 86 min |
+| `histogram_smoothing` | Orientation histogram smoothing experiment (see below) | 5 min |
+| `pipeline` | Step-by-step pipeline figures on kodim01 (see below) | 34 s |
+| `all_images` | Keypoint overlays and counts for all 32 images (see below) | 3 min |
+| `speed` | Speed comparison (see below); runs in its own single-threaded process | 3 min |
+| `bootstrap` | Bootstrap confidence intervals from the CSVs written above (see below); run it last | 8 s |
+
+The last five can also be run on their own, as shown below; by default they write into `results/`.
 
 **Histogram smoothing** (about 6 minutes):
 
@@ -74,6 +81,41 @@ Draws every stage of our pipeline on kodim01, as the paper describes it (no hist
 - `07_final_keypoints.png`: every final keypoint as an arrow
 
 It also writes `data/pipeline/selected_keypoints.csv`, which lists the example keypoints and the rule used to choose each.
+
+**All images:**
+
+```
+python -m visualization.all_images
+```
+
+Runs our pipeline (as the paper describes it) on all 32 images, one at a time. Writes:
+- `figures/all_images/<image>_keypoints.png`: final keypoints as circles of radius σ with a tick along each orientation
+- `figures/all_images/contact_sheet.png`: all 32 overlays as labelled thumbnails
+- `data/all_images/counts.csv` (and `.md`): per image, its type, size, octaves, the count after each stage, the share of locations with more than one orientation, and the extraction time
+- `data/all_images/counts_by_type.md` (and `.csv`): means and medians per image type (Kodak, aerial 512, aerial 1024)
+
+**Bootstrap confidence intervals:**
+
+```
+python -m evaluation.bootstrap
+```
+
+Reads the saved per-image CSVs only (no new extractions; by default from `results/phaseB` and `results`, set with `--sources`). It resamples the 32 images with replacement 2000 times (fixed seed) and gives 95% percentile intervals for the mean over images. Paired differences reuse the same resamples on both sides. Writes:
+- `data/bootstrap/<experiment>_ci.csv` (and `.md`): mean, lower and upper bound per curve point, for Figures 3, 4, 6, 8, 9, 10 and 11, the comparison and histogram smoothing
+- `data/bootstrap/paired_differences.csv`: s = 3 against s = 4 and s = 8 (Figure 3, location and scale), and ours against each library for every rate
+- `data/bootstrap/comparison_table_ci.md`: the comparison table with each value as mean [lower, upper]
+- `data/bootstrap/half_widths.csv`: the typical interval half-width per curve
+- `figures/with_ci/`: the same figures with shaded 95% bands on curves and error bars on bars (PNG and PDF)
+
+**Speed:**
+
+```
+python -m evaluation.speed
+```
+
+Times ours, scikit-image (c_dog 0.03) and OpenCV (contrastThreshold 0.09) on a 512 × 512 aerial, kodim01 (768 × 512) and a 1024 × 1024 aerial, all with doubling. It runs in one process with one thread (`cv2.setNumThreads(1)`, and OMP, OpenBLAS and MKL limited to one thread before NumPy loads), with one warm-up and then the median of 5 runs. Every total includes the same preprocessing. Our pipeline is also timed stage by stage. Run it with nothing else running. Writes `data/speed/speed.csv`, `ours_stages.csv` and `speed_summary.md` (each with a `.csv` and `.md`), plus `figures/speed/total_time` and `figures/speed/ours_stages` (PNG and PDF).
+
+**Report file index:** `results/REPORT_FILES.md` lists every figure and table, what it shows, the paper figure or section it reproduces, and the command that regenerates it.
 
 **Plots:** `fig6_baseline.png`, `fig9_baseline.png`, `octaves.png` and `fig3_threshold_comparison.png` are drawn as soon as their inputs exist.
 
