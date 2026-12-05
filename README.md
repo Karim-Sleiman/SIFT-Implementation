@@ -2,17 +2,42 @@
 
 A from-scratch implementation of SIFT (Lowe, *Distinctive Image Features from Scale-Invariant Keypoints*, IJCV 2004), written for an image processing course at Concordia. It covers keypoint detection, description and matching. The evaluation recreates the paper's experiments (Figures 3–6 and 8–11) on 32 images, with scikit-image's SIFT as a baseline.
 
+## Quick start
+
+```
+pip install -r requirements.txt
+python detect.py examples/kodim01.png
+python match.py examples/kodim01.png
+python detect_custom.py examples/kodim01.png --scales 5
+```
+
+Output of `python detect.py examples/kodim01.png`:
+
+![Keypoints on kodim01](examples/kodim01_keypoints.png)
+
+kodim01, Kodak Lossless True Color Image Suite (https://r0k.us/graphics/kodak/)
+
+## Data
+
+The evaluation uses 32 images, which are not in the repository:
+- **Kodak images** (24, `kodim01.png` to `kodim24.png`, including the example above): Kodak Lossless True Color Image Suite, https://r0k.us/graphics/kodak/
+- **Aerial images** (8, saved as `aerials1.tiff` to `aerials8.tiff`; 512 × 512 and 1024 × 1024): USC-SIPI Image Database, Volume 2: Aerials, https://sipi.usc.edu/database/database.php?volume=aerials
+
+Put all 32 files in one folder, `data/database/` by default (set by `DATABASE_MAIN` in `config/config.py`). The three scripts above need only `examples/kodim01.png`.
+
 ## Folders
 
 | Folder | What it does |
 |---|---|
+| `detect.py`, `match.py`, `detect_custom.py` | The three user-facing scripts (see Quick start). |
+| `examples/` | `kodim01.png` and the output of `detect.py` on it. |
 | `config/` | Every parameter in one file (`config.py`), each marked with its paper section or "not in paper". |
 | `data/` | Image loading (`data.py`, never doubles), the `Keypoint` and `Match` data classes, and the 32 test images (`data/database/`: 8 aerials, 24 Kodak). |
 | `utils/` | Gaussian kernels, separable convolution and border handling (`maths.py`). |
 | `processing/` | The pipeline. Stage 1: `sigma.py` and `pyramid.py` (scale space). Stages 2–4: `detection.py` (extrema, refinement, edges). `gradient.py`. Stage 5: `orientation.py`. Stage 6: `descriptor.py`. `bookkeeping.py` converts octave to original-image coordinates. `extractor.py` runs it all with temporary config overrides. |
 | `matching/` | Stage 7: `exact.py` (brute force), `kdtree.py` and `bbf.py` (Best-Bin-First), `ratio.py` (distance-ratio test), `database.py`. Stage 8: `hough.py` (pose clustering). |
 | `evaluation/` | Random transforms, repeatability counting, nearest-descriptor scoring, the scikit-image and OpenCV adapters (`baseline.py`), and the experiment runner (`experiments.py`, `phase_b.py`, `comparison.py`), the histogram smoothing experiment (`histogram_smoothing.py`), bootstrap intervals (`bootstrap.py`), the speed comparison (`speed.py`), and shared PNG/PDF and CSV/Markdown output helpers (`report_io.py`). |
-| `visualization/` | Every figure (`plots.py`, `comparison_plots.py`) and the matching demo (`demo.py`), the step-by-step pipeline figures (`pipeline_steps.py`), the all-images overlays (`all_images.py`), and the figures with confidence intervals (`ci_plots.py`). |
+| `visualization/` | Every figure (`plots.py`, `comparison_plots.py`) and the matching demo (`demo.py`), the step-by-step pipeline figures (`pipeline_steps.py`), the all-images overlays (`all_images.py`), and the figures with confidence intervals (`ci_plots.py`), plus the helpers shared by the three scripts (`script_utils.py`). |
 | `tests/` | 15 test scripts and a runner. |
 | `results/` | Outputs (git-ignored). Each run writes `data/*.csv` and `figures/*.png` into its own folder and never overwrites existing files. |
 
@@ -120,7 +145,7 @@ Times ours, scikit-image (c_dog 0.03) and OpenCV (contrastThreshold 0.09) on a 5
 **Plots:** `fig6_baseline.png`, `fig9_baseline.png`, `octaves.png` and `fig3_threshold_comparison.png` are drawn as soon as their inputs exist.
 
 **Options:**
-- `--images N` and `--repeats R` give a quick small run (for example `--images 3 --repeats 1` takes about 6 minutes).
+- `--images N` and `--repeats R` give a quick small run (for example `--images 3 --repeats 1` takes about 13 minutes; `all_images` and `speed` always use their full image sets, about 5 of those minutes).
 - `--no-describe` reproduces Phase A only.
 - `--workers W` sets the number of processes.
 
@@ -129,8 +154,8 @@ The runner checks every output before it starts and refuses to overwrite anythin
 **Tests:**
 
 ```
-python tests/run_all.py            # everything, about 8 minutes
-python tests/run_all.py --quick    # skips the three real-data scripts, about 4 minutes
+python tests/run_all.py            # everything, about 3 to 8 minutes
+python tests/run_all.py --quick    # skips the three real-data scripts
 ```
 
 The tests cover:
