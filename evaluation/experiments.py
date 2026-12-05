@@ -33,24 +33,20 @@ EXPERIMENTS = {
     "fig9_skimage": dict(field="tilt_deg", values=TILT_VALUES, extractor=("skimage", 0.03)),
     "fig9_skimage_default": dict(field="tilt_deg", values=TILT_VALUES, extractor=("skimage", SKIMAGE_DEFAULT_C_DOG)),
 }
-OTHER_FIGURES = ["fig5", "fig8", "fig10_11", "baseline", "demo"]
+OTHER_FIGURES = ["fig5", "fig8", "fig10_11", "baseline"]
 ALL = ["fig5", "fig3", "fig3_fixed", "fig4", "doubling", "fig6", "fig9", "fig6_skimage", "fig6_skimage_default",
-       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "demo", "comparison", "histogram_smoothing",
+       "fig9_skimage", "fig9_skimage_default", "fig8", "fig10_11", "baseline", "comparison", "histogram_smoothing",
        "pipeline", "all_images", "speed", "bootstrap"]
 REPORT_EXTRAS = ["histogram_smoothing", "pipeline", "all_images", "speed", "bootstrap"]  # bootstrap reads the CSVs written above
 
 
 def worker_init():
-    '''
-    Experiments skip the per-stage self-checks (they are covered by the tests).
-    '''
+    '''Experiments skip the per-stage self-checks (they are covered by the tests).'''
     config.VERIFY_CHECKS = False
 
 
 def make_extractor(spec: dict, value):
-    '''
-    The extractor for one setting of an experiment.
-    '''
+    '''The extractor for one setting of an experiment.'''
     kind = spec.get("extractor", ("ours",))
     if kind[0] == "skimage":
         return SkimageExtractor(kind[1])
@@ -68,9 +64,7 @@ def _cache_path(results_dir: str, extractor, image_name: str) -> str:
 
 
 def original_result(results_dir: str, extractor, image: np.ndarray, image_name: str) -> ExtractionResult:
-    '''
-    Original-image extraction with descriptors, cached on disk per setting (written only if absent).
-    '''
+    '''Original-image extraction with descriptors, cached on disk per setting (written only if absent).'''
     path = _cache_path(results_dir, extractor, image_name)
     if os.path.exists(path):
         return ExtractionResult.load(path)
@@ -80,25 +74,19 @@ def original_result(results_dir: str, extractor, image: np.ndarray, image_name: 
 
 
 def transform_parameters(image_index: int, repeat: int) -> dict:
-    '''
-    Fixed transform for (image, repeat): every setting sees exactly the same one.
-    '''
+    '''Fixed transform for (image, repeat): every setting sees exactly the same one.'''
     return sample_parameters(np.random.default_rng([config.EVAL_SEED, image_index, repeat]), noise=config.EVAL_NOISE)
 
 
 def cache_original(results_dir: str, experiment: str, value, image_index: int):
-    '''
-    Extracts and caches one original (run once per distinct setting before the transform tasks).
-    '''
+    '''Extracts and caches one original (run once per distinct setting before the transform tasks).'''
     loader = Dataloader(config.DATABASE_MAIN)
     original_result(results_dir, make_extractor(EXPERIMENTS[experiment], value), loader.get_item(image_index),
                     loader.all_items()[image_index])
 
 
 def run_task(results_dir: str, experiment: str, value, image_index: int, repeats: int, describe: bool):
-    '''
-    (row, per-octave rows, query packets) for one setting value and one image.
-    '''
+    '''(row, per-octave rows, query packets) for one setting value and one image.'''
     spec = EXPERIMENTS[experiment]
     loader = Dataloader(config.DATABASE_MAIN)
     name = loader.all_items()[image_index]
@@ -154,9 +142,7 @@ def _sort_key(v):
 
 
 def summarize(rows: list) -> list:
-    '''
-    Per setting: mean of per-image percentages, pooled percentages and mean keypoint counts.
-    '''
+    '''Per setting: mean of per-image percentages, pooled percentages and mean keypoint counts.'''
     summary = []
     for value in sorted({r["value"] for r in rows}, key=_sort_key):
         group = [r for r in rows if r["value"] == value]
@@ -179,9 +165,7 @@ def summarize(rows: list) -> list:
 
 
 def summarize_octaves(octave_rows: list) -> list:
-    '''
-    Pooled rates per (setting, octave of the transformed keypoint).
-    '''
+    '''Pooled rates per (setting, octave of the transformed keypoint).'''
     out = []
     keys = sorted({(r["value"], r["octave"]) for r in octave_rows}, key=lambda k: (_sort_key(k[0]), k[1]))
     for value, octave in keys:
@@ -196,9 +180,7 @@ def summarize_octaves(octave_rows: list) -> list:
 
 
 def write_csv(path: str, rows: list):
-    '''
-    Writes a CSV; refuses to replace an existing file.
-    '''
+    '''Writes a CSV; refuses to replace an existing file.'''
     if os.path.exists(path):
         raise FileExistsError(f"Refusing to overwrite {path}.")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -245,17 +227,13 @@ def run_extra(experiment: str, results_dir: str, images: list, repeats: int, wor
 
 
 def load_originals(results_dir: str, extractor, images: list) -> list:
-    '''
-    Cached original extractions (with descriptors) of the given images for one setting.
-    '''
+    '''Cached original extractions (with descriptors) of the given images for one setting.'''
     names = Dataloader(config.DATABASE_MAIN).all_items()
     return [ExtractionResult.load(_cache_path(results_dir, extractor, names[i])) for i in images]
 
 
 def run_experiment(results_dir: str, experiment: str, images: list, repeats: int, workers: int, describe: bool = True):
-    '''
-    Runs one experiment over the images in parallel, scores nearest descriptors per setting, and writes its CSVs.
-    '''
+    '''Runs one experiment over the images in parallel, scores nearest descriptors per setting, and writes its CSVs.'''
     spec = EXPERIMENTS[experiment]
     start = time.perf_counter()
     results = []
@@ -294,9 +272,7 @@ def run_experiment(results_dir: str, experiment: str, images: list, repeats: int
 
 
 def run_figure5(results_dir: str, image_index: int):
-    '''
-    Extracts one image with display orientations for the four Figure 5 panels.
-    '''
+    '''Extracts one image with display orientations for the four Figure 5 panels.'''
     loader = Dataloader(config.DATABASE_MAIN)
     result = Extractor().extract(loader.get_item(image_index), describe=False, contrast_orientations=True)
     result.save(os.path.join(results_dir, "data", "fig5_result.npz"))
@@ -322,7 +298,6 @@ def main():
     parser.add_argument("--repeats", type=int, default=config.EVAL_REPEATS)
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     parser.add_argument("--fig5-image", type=int, default=8)
-    parser.add_argument("--demo-image", type=int, default=8, help="index of the demo image (8 = kodim01)")
     parser.add_argument("--no-describe", action="store_true", help="Phase A only: skip descriptors and the nearest-descriptor curve")
     args = parser.parse_args()
     worker_init()
@@ -351,7 +326,7 @@ def main():
             run_experiment(args.results_dir, experiment, images, args.repeats, args.workers, not args.no_describe)
             plots.plot_experiment(args.results_dir, experiment, n_images=len(images), repeats=args.repeats)
         else:
-            phase_b.run(args.results_dir, experiment, images, args.repeats, args.workers, demo_image=args.demo_image)
+            phase_b.run(args.results_dir, experiment, images, args.repeats, args.workers)
         _log_time(args.results_dir, experiment, time.perf_counter() - start, len(images), args.repeats, args.workers)
         print(f"{experiment}: done in {time.perf_counter() - start:.0f} s", flush=True)
     plots.plot_extras(args.results_dir, n_images=len(images), repeats=args.repeats)

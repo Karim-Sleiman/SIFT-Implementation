@@ -13,51 +13,37 @@ VERIFY_OCTAVES = 6 # octaves covered by the self-check
 
 class Bookkeeping:
     def __init__(self, sigma: Sigma):
-        '''
-        Stores the Sigma schedule and verifies the conversions.
-        '''
+        '''Stores the Sigma schedule and verifies the conversions.'''
         self.sigma = sigma
         if config.VERIFY_CHECKS:
             self.verify_bookkeeping()
 
     def position_offset(self) -> float:
-        '''
-        0.5 / u - 0.5: -0.25 with doubling, 0 without.
-        '''
+        '''0.5 / u - 0.5: -0.25 with doubling, 0 without.'''
         return 0.5 / self.sigma.upsample_factor() - 0.5
 
     def octave_to_original_position(self, o: int, x, y):
-        '''
-        factor(o) * position + offset, for single values or arrays.
-        '''
+        '''factor(o) * position + offset, for single values or arrays.'''
         factor = self.sigma.octave_to_original_factor(o)
         offset = self.position_offset()
         return factor * np.asarray(x, dtype=np.float64) + offset, factor * np.asarray(y, dtype=np.float64) + offset
 
     def original_to_octave_position(self, o: int, x, y):
-        '''
-        Inverse of octave_to_original_position.
-        '''
+        '''Inverse of octave_to_original_position.'''
         factor = self.sigma.octave_to_original_factor(o)
         offset = self.position_offset()
         return (np.asarray(x, dtype=np.float64) - offset) / factor, (np.asarray(y, dtype=np.float64) - offset) / factor
 
     def octave_to_original_length(self, o: int, d):
-        '''
-        Length times factor(o), no offset.
-        '''
+        '''Length times factor(o), no offset.'''
         return np.asarray(d, dtype=np.float64) * self.sigma.octave_to_original_factor(o)
 
     def octave_to_original_scale(self, o: int, level):
-        '''
-        Blur sigma of (octave, level) in original pixels.
-        '''
+        '''Blur sigma of (octave, level) in original pixels.'''
         return self.sigma.sigma_in_original_pixels(o, level)
 
     def keypoint_to_original(self, keypoint):
-        '''
-        (x, y, sigma, orientation) in original pixels; a list of keypoints gives arrays.
-        '''
+        '''(x, y, sigma, orientation) in original pixels; a list of keypoints gives arrays.'''
         if isinstance(keypoint, (list, tuple)):
             converted = [self.keypoint_to_original(k) for k in keypoint]
             if not converted:
@@ -74,9 +60,7 @@ class Bookkeeping:
         return float(x), float(y), float(sigma), keypoint.orientation
 
     def verify_bookkeeping(self):
-        '''
-        Checks the conversions and raises an error naming the failed check.
-        '''
+        '''Checks the conversions and raises an error naming the failed check.'''
         def fail(check, got, expected):
             raise ValueError(f"Bookkeeping check failed: {check} (got {got}, expected {expected}).")
 

@@ -9,11 +9,10 @@ from visualization import script_utils as su
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Detect SIFT keypoints with the default settings and draw them.",
-                                     formatter_class=su.DefaultsFormatter)
-    parser.add_argument("image", help="path to the image (any format scikit-image reads)")
-    parser.add_argument("--out", default=None, help="output PNG (default: <image_name>_keypoints.png in the working directory)")
-    parser.add_argument("--show", action="store_true", help="also open the figure in a window")
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("image")
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--show", action="store_true")
     args = parser.parse_args()
     su.use_backend(args.show)
 

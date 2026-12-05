@@ -10,16 +10,12 @@ CHUNK_ENTRIES = 25_000_000  # distance-table entries per chunk (about 200 MB of 
 
 class ExactMatcher:
     def __init__(self, database, different_object: bool = None):
-        '''
-        Compares queries with every database row.
-        '''
+        '''Compares queries with every database row.'''
         self.database = database
         self.different_object = config.SECOND_NEIGHBOUR_DIFFERENT_OBJECT if different_object is None else different_object
 
     def two_nearest(self, queries: np.ndarray) -> dict:
-        '''
-        Per query: nearest, second (-1 if none), d1, d2 (inf if none), in chunks of queries.
-        '''
+        '''Per query: nearest, second (-1 if none), d1, d2 (inf if none), in chunks of queries.'''
         queries = np.atleast_2d(np.asarray(queries, dtype=np.float64))
         db = self.database.descriptors
         n, m = len(queries), len(db)

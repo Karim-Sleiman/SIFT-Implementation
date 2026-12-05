@@ -6,9 +6,6 @@ __pycache__/
 # C extensions
 *.so
 
-# checking implementation locally is ignored.
-sandbox.py
-
 # gitignore database
 /data/database
 

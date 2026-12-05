@@ -2,7 +2,6 @@
 Three-way comparison (ours, scikit-image, OpenCV) in one run: same images, transforms and seeds for every method.
 Outputs: <results>/data/comparison/, <results>/figures/comparison/, <results>/comparison_summary.md.
 '''
-import csv
 import json
 import os
 import platform
@@ -83,9 +82,7 @@ def _database(results_dir: str, method: str, images: list):
 
 
 def run_task(results_dir: str, method: str, image_index: int, images: list, repeats: int) -> list:
-    '''
-    Every noise and tilt setting for one method and one image: repeatability counts and nearest descriptor in its own database.
-    '''
+    '''Every noise and tilt setting for one method and one image: repeatability counts and nearest descriptor in its own database.'''
     config.VERIFY_CHECKS = False
     loader = Dataloader(config.DATABASE_MAIN)
     name = loader.all_items()[image_index]
@@ -155,9 +152,7 @@ def summarize(rows: list, keys: tuple) -> list:
 
 
 def position_offset(results_dir: str, method: str, images: list) -> dict:
-    '''
-    Median offset of a method's locations from ours on the same originals (nearest pair within sigma, scale ratio within 1.1).
-    '''
+    '''Median offset of a method's locations from ours on the same originals (nearest pair within sigma, scale ratio within 1.1).'''
     from scipy.spatial import cKDTree
     names = Dataloader(config.DATABASE_MAIN).all_items()
     dx, dy = [], []
@@ -249,7 +244,7 @@ def write_summary(results_dir: str, summary: list, offsets: list, vers: dict, n_
     path = os.path.join(results_dir, "comparison_summary.md")
     if os.path.exists(path):
         raise FileExistsError(f"Refusing to overwrite {path}.")
-    lines = [f"# SIFT comparison: ours, scikit-image, OpenCV", "",
+    lines = ["# SIFT comparison: ours, scikit-image, OpenCV", "",
              f"Default setting (noise 1%, no tilt), {n_images} images x {repeats} transforms, the same images, transforms and seeds for every method. "
              "Rates are the mean over images of each image's percentage. Nearest descriptor uses each method's own database of the "
              f"{n_images} originals. Time is per image in one process, with descriptors (OpenCV limited to one thread).", "",

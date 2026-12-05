@@ -10,9 +10,7 @@ FIELDS = ("x", "y", "sigma", "theta")  # original-image pixels, kept for Stage 8
 
 class MatchDatabase:
     def __init__(self, results: list, image_ids: list = None, object_ids: list = None):
-        '''
-        Stacks the descriptors of several ExtractionResults (extracted with describe=True).
-        '''
+        '''Stacks the descriptors of several ExtractionResults (extracted with describe=True).'''
         image_ids = list(range(len(results))) if image_ids is None else list(image_ids)
         object_ids = list(image_ids) if object_ids is None else list(object_ids)
         if not (len(results) == len(image_ids) == len(object_ids)):
@@ -48,9 +46,7 @@ class MatchDatabase:
         self._tree = None
 
     def subset(self, rows: np.ndarray) -> "MatchDatabase":
-        '''
-        A new database holding only the given rows (in that order).
-        '''
+        '''A new database holding only the given rows (in that order).'''
         rows = np.asarray(rows, dtype=int)
         sub = MatchDatabase.__new__(MatchDatabase)
         sub.image_size = dict(self.image_size)
@@ -64,9 +60,7 @@ class MatchDatabase:
         return len(self.descriptors)
 
     def tree(self):
-        '''
-        k-d tree over the descriptors, built on first use.
-        '''
+        '''k-d tree over the descriptors, built on first use.'''
         if self._tree is None:
             from matching.kdtree import KDTree
             self._tree = KDTree().build(self.descriptors)

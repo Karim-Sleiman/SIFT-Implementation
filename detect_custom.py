@@ -9,29 +9,27 @@ import os
 import config.config as config
 from visualization import script_utils as su
 
-OPTIONS = {  # argument -> (config key, type, help)
-    "sigma0": ("BASE_SIGMA", float, "prior smoothing sigma0 of each octave's base level (section 3.3)"),
-    "scales": ("SCALE_SAMPLES", int, "scales sampled per octave, s (section 3.2)"),
-    "contrast": ("CONTRAST_THRESHOLD", float, "DoG contrast threshold for pixel values in [0, 1], stated for s = 3 (section 4)"),
-    "edge_ratio": ("EDGE_RATIO", float, "largest allowed ratio of principal curvatures, r (section 4.1)"),
-    "descriptor_width": ("DESCRIPTOR_WIDTH", int, "descriptor width n: n x n cells (section 6.1)"),
-    "descriptor_bins": ("DESCRIPTOR_ORIENTATION_BINS", int, "orientation bins per descriptor cell, r (section 6.1)"),
-    "min_octave_size": ("MIN_OCTAVE_SIZE", int, "smallest octave side in pixels; octaves stop below it"),
+OPTIONS = {  # argument -> (config key, type)
+    "sigma0": ("BASE_SIGMA", float),
+    "scales": ("SCALE_SAMPLES", int),
+    "contrast": ("CONTRAST_THRESHOLD", float),
+    "edge_ratio": ("EDGE_RATIO", float),
+    "descriptor_width": ("DESCRIPTOR_WIDTH", int),
+    "descriptor_bins": ("DESCRIPTOR_ORIENTATION_BINS", int),
+    "min_octave_size": ("MIN_OCTAVE_SIZE", int),
 }
 BORDER_MODES = ("reflection", "replication", "zeros")
 
 
 def parse():
-    parser = argparse.ArgumentParser(description="Detect SIFT keypoints with chosen parameters and draw them. "
-                                                 "Defaults come from config/config.py, which is never changed.",
-                                     formatter_class=su.DefaultsFormatter)
-    parser.add_argument("image", help="path to the image")
-    for arg, (key, typ, text) in OPTIONS.items():
-        parser.add_argument("--" + arg.replace("_", "-"), type=typ, default=getattr(config, key), help=text)
-    parser.add_argument("--no-doubling", action="store_true", help=f"do not double the image first (config: DOUBLING_FLAG = {config.DOUBLING_FLAG})")
-    parser.add_argument("--border-mode", choices=BORDER_MODES, default=config.BORDER_MODE, help="how blurring treats the image border")
-    parser.add_argument("--out", default=None, help="output PNG (default: <image_name>_keypoints_custom.png in the working directory)")
-    parser.add_argument("--show", action="store_true", help="also open the figure in a window")
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("image")
+    for arg, (key, typ) in OPTIONS.items():
+        parser.add_argument("--" + arg.replace("_", "-"), type=typ, default=getattr(config, key))
+    parser.add_argument("--no-doubling", action="store_true")
+    parser.add_argument("--border-mode", choices=BORDER_MODES, default=config.BORDER_MODE)
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--show", action="store_true")
     args = parser.parse_args()
 
     for arg, low in (("scales", 1), ("descriptor_width", 1), ("descriptor_bins", 1), ("min_octave_size", 8)):
@@ -42,7 +40,7 @@ def parse():
             parser.error(f"--{arg} must be positive")
     if args.edge_ratio < 1:
         parser.error("--edge-ratio must be at least 1 (it is a ratio of curvatures)")
-    overrides = {key: getattr(args, arg) for arg, (key, _, _) in OPTIONS.items()}
+    overrides = {key: getattr(args, arg) for arg, (key, _) in OPTIONS.items()}
     overrides["DOUBLING_FLAG"] = not args.no_doubling
     overrides["BORDER_MODE"] = args.border_mode
     return parser, args, overrides

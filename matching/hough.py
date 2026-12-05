@@ -6,23 +6,18 @@ import numpy as np
 import config.config as config
 
 TWO_PI = 2 * np.pi
-LOCATION_DIMS = ("x", "y")
 
 
 class Hough:
     def __init__(self, database):
-        '''
-        Votes are poses of the database's training images.
-        '''
+        '''Votes are poses of the database's training images.'''
         self.database = database
         self.table = {}  # (object, orientation bin, scale bin, x bin, y bin) -> [match indices]
         self.matches = []
         self.poses = {}  # match index -> (object, dtheta, s, x_c, y_c)
 
     def predict_pose(self, match, query_arrays: dict) -> tuple:
-        '''
-        (object id, dtheta in [0, 2pi), s, x_c, y_c): the training image's centre as seen in the query image.
-        '''
+        '''(object id, dtheta in [0, 2pi), s, x_c, y_c): the training image's centre as seen in the query image.'''
         db, q, m = self.database, match.query, match.nearest
         size = db.image_size.get(db.image[m])
         if size is None:
@@ -41,9 +36,7 @@ class Hough:
 
     @staticmethod
     def bin_coordinates(pose: tuple, largest_dimension: float) -> dict:
-        '''
-        Continuous bin coordinates: orientation, scale, and x, y on the grid of each scale bin {b: (u_x, u_y)}.
-        '''
+        '''Continuous bin coordinates: orientation, scale, and x, y on the grid of each scale bin {b: (u_x, u_y)}.'''
         _, dtheta, s, x_c, y_c = pose
         u_o = np.degrees(dtheta) / config.HOUGH_ORIENTATION_BIN
         u_s = np.log(s) / np.log(config.HOUGH_SCALE_FACTOR)
@@ -55,9 +48,7 @@ class Hough:
 
     @staticmethod
     def two_closest(u: float, wrap: int = None) -> tuple:
-        '''
-        The two bins whose centres (i + 0.5) are closest to u; wrap gives the number of bins on a circle.
-        '''
+        '''The two bins whose centres (i + 0.5) are closest to u; wrap gives the number of bins on a circle.'''
         i = int(np.floor(u - 0.5))
         bins = (i, i + 1)
         return tuple(b % wrap for b in bins) if wrap else bins
@@ -67,9 +58,7 @@ class Hough:
         return int(round(360 / config.HOUGH_ORIENTATION_BIN))
 
     def keys(self, pose: tuple, largest_dimension: float) -> list:
-        '''
-        The 16 bins one vote goes to (2 orientations x 2 scales x 2 x x 2 y).
-        '''
+        '''The 16 bins one vote goes to (2 orientations x 2 scales x 2 x x 2 y).'''
         u = self.bin_coordinates(pose, largest_dimension)
         out = []
         for o in self.two_closest(u["orientation"], self.orientation_bins()):
@@ -80,9 +69,7 @@ class Hough:
         return out
 
     def vote(self, matches: list, query_arrays: dict) -> dict:
-        '''
-        Hash table key -> match indices, from the matches the ratio test accepted.
-        '''
+        '''Hash table key -> match indices, from the matches the ratio test accepted.'''
         self.table, self.matches, self.poses = {}, list(matches), {}
         for i, match in enumerate(self.matches):
             if not match.accepted:
@@ -94,17 +81,13 @@ class Hough:
         return self.table
 
     def clusters(self, min_votes: int = None) -> list:
-        '''
-        [(key, match indices)] for bins with at least min_votes entries, largest first, ties by key.
-        '''
+        '''[(key, match indices)] for bins with at least min_votes entries, largest first, ties by key.'''
         n = config.HOUGH_MIN_VOTES if min_votes is None else min_votes
         found = [(key, members) for key, members in self.table.items() if len(members) >= n]
         return sorted(found, key=lambda kv: (-len(kv[1]), kv[0]))
 
     def verify_hough(self):
-        '''
-        Raises if a vote is not in exactly 16 bins, the totals disagree, or a member lies over one bin from its key.
-        '''
+        '''Raises if a vote is not in exactly 16 bins, the totals disagree, or a member lies over one bin from its key.'''
         per_match = {}
         for members in self.table.values():
             for i in members:

@@ -27,9 +27,7 @@ PROJECT_PACKAGES = {"config", "processing", "utils", "data", "evaluation", "visu
 
 @contextmanager
 def override(values: dict):
-    '''
-    Temporarily sets config values (and their imported copies), always restoring them.
-    '''
+    '''Temporarily sets config values (and their imported copies), always restoring them.'''
     values = values or {}
     unknown = [key for key in values if not hasattr(config, key)]
     if unknown:
@@ -53,16 +51,12 @@ def override(values: dict):
 
 
 def current_settings() -> dict:
-    '''
-    Every upper-case config value, as plain Python types.
-    '''
+    '''Every upper-case config value, as plain Python types.'''
     return {k: getattr(config, k) for k in dir(config) if k.isupper() and isinstance(getattr(config, k), (int, float, str, bool))}
 
 
 def _original_arrays(bookkeeping: Bookkeeping, keypoints: list, refined: bool) -> dict:
-    '''
-    x, y, sigma (and theta) in original pixels; unrefined keypoints use their whole-number sample.
-    '''
+    '''x, y, sigma (and theta) in original pixels; unrefined keypoints use their whole-number sample.'''
     if not keypoints:
         empty = np.zeros(0)
         return {"x": empty, "y": empty.copy(), "sigma": empty.copy(), "theta": empty.copy(), "octave": np.zeros(0, dtype=int)}
@@ -91,9 +85,7 @@ class ExtractionResult:
         self.image_shape = None
 
     def save(self, path: str):
-        '''
-        Writes the arrays, counts, times and settings to an .npz file (atomically).
-        '''
+        '''Writes the arrays, counts, times and settings to an .npz file (atomically).'''
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         payload = {f"{name}__{field}": values for name, fields in self.arrays.items() for field, values in fields.items()}
         payload["descriptors"] = self.descriptors
@@ -105,9 +97,7 @@ class ExtractionResult:
 
     @classmethod
     def load(cls, path: str) -> "ExtractionResult":
-        '''
-        Reads a result written by save(); keypoint objects are not restored.
-        '''
+        '''Reads a result written by save(); keypoint objects are not restored.'''
         result = cls()
         with np.load(path) as data:
             for key in data.files:
@@ -123,23 +113,17 @@ class ExtractionResult:
 
 class Extractor:
     def __init__(self, overrides: dict = None):
-        '''
-        Stores the config overrides applied on every extraction.
-        '''
+        '''Stores the config overrides applied on every extraction.'''
         self.overrides = dict(overrides or {})
         with override(self.overrides):  # fail early on unknown names
             pass
 
     def extract(self, image: np.ndarray, describe: bool = True, contrast_orientations: bool = False) -> ExtractionResult:
-        '''
-        Pyramid -> Detection -> Gradient -> Orientation -> Descriptor, under the overrides.
-        '''
+        '''Pyramid -> Detection -> Gradient -> Orientation -> Descriptor, under the overrides.'''
         return self.extract_variants(image, [{}] if describe else None, contrast_orientations)[0]
 
     def extract_variants(self, image: np.ndarray, variants: list = None, contrast_orientations: bool = False) -> list:
-        '''
-        Stages 1-5 once, then descriptors once per variant (extra overrides, e.g. DESCRIPTOR_WIDTH); one result per variant.
-        '''
+        '''Stages 1-5 once, then descriptors once per variant (extra overrides, e.g. DESCRIPTOR_WIDTH); one result per variant.'''
         result = ExtractionResult()
         with override(self.overrides):
             sigma = Sigma(sigma_zero=config.BASE_SIGMA, scale_samples=config.SCALE_SAMPLES,

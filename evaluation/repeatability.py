@@ -12,9 +12,7 @@ COUNT_FIELDS = ("location_eligible", "location_matched", "orientation_eligible",
 
 
 def project_to_original(arrays: dict, matrix: np.ndarray) -> dict:
-    '''
-    Maps transformed-image x, y, sigma, theta back to the original image.
-    '''
+    '''Maps transformed-image x, y, sigma, theta back to the original image.'''
     inverse = np.linalg.inv(matrix)
     A = matrix[:2, :2]
     xy = inverse @ np.vstack([arrays["x"], arrays["y"], np.ones(len(arrays["x"]))])
@@ -30,9 +28,7 @@ def project_to_original(arrays: dict, matrix: np.ndarray) -> dict:
 
 
 def eligible(arrays: dict, mask: np.ndarray, radius_factor: float) -> np.ndarray:
-    '''
-    True where every pixel within radius_factor * sigma of the keypoint is valid (outside the frame counts as invalid).
-    '''
+    '''True where every pixel within radius_factor * sigma of the keypoint is valid (outside the frame counts as invalid).'''
     padded = np.pad(mask, 1, constant_values=False)
     distance = distance_transform_edt(padded)[1:-1, 1:-1] # distance to the nearest invalid pixel
     x, y = np.rint(arrays["x"]).astype(int), np.rint(arrays["y"]).astype(int)
@@ -44,9 +40,7 @@ def eligible(arrays: dict, mask: np.ndarray, radius_factor: float) -> np.ndarray
 
 
 def candidates(projected: dict, original: dict) -> list:
-    '''
-    For each projected keypoint, the original indices within sigma pixels and sqrt(2) in scale.
-    '''
+    '''For each projected keypoint, the original indices within sigma pixels and sqrt(2) in scale.'''
     n = len(projected["x"])
     if n == 0 or len(original["x"]) == 0:
         return [np.zeros(0, dtype=int) for _ in range(n)]
@@ -61,9 +55,7 @@ def candidates(projected: dict, original: dict) -> list:
 
 
 def within_tolerance(projected: dict, original: dict, index: np.ndarray) -> np.ndarray:
-    '''
-    Per projected keypoint i: original row index[i] is within sigma pixels, sqrt(2) in scale and 15 degrees.
-    '''
+    '''Per projected keypoint i: original row index[i] is within sigma pixels, sqrt(2) in scale and 15 degrees.'''
     index = np.asarray(index, dtype=int)
     ox, oy, os_, ot = (np.asarray(original[k])[index] for k in ("x", "y", "sigma", "theta"))
     near = np.hypot(ox - projected["x"], oy - projected["y"]) <= projected["sigma"]
@@ -81,9 +73,7 @@ def _agrees(theta: float, others: np.ndarray) -> bool:
 
 def repeatability(original_edges: dict, original_oriented: dict, transformed_edges: dict, transformed_oriented: dict,
                   matrix: np.ndarray, mask: np.ndarray, radius_factor: float) -> dict:
-    '''
-    Counts per transformed-keypoint octave: {octave: {field: count}} for the fields in COUNT_FIELDS.
-    '''
+    '''Counts per transformed-keypoint octave: {octave: {field: count}} for the fields in COUNT_FIELDS.'''
     per_octave = {}
     def add(octave, field, value=1):
         entry = per_octave.setdefault(int(octave), {f: 0 for f in COUNT_FIELDS})
@@ -139,7 +129,5 @@ def repeatability(original_edges: dict, original_oriented: dict, transformed_edg
 
 
 def total(per_octave: dict) -> dict:
-    '''
-    Sums the per-octave counts.
-    '''
+    '''Sums the per-octave counts.'''
     return {f: sum(entry[f] for entry in per_octave.values()) for f in COUNT_FIELDS}

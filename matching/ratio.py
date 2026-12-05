@@ -10,9 +10,7 @@ from matching.bbf import BBFMatcher
 
 
 def accept(d1: float, d2: float, ratio: float = None) -> bool:
-    '''
-    True when d1 / d2 <= ratio (0.8 exactly is accepted); rejects d2 = 0 and a missing second neighbour.
-    '''
+    '''True when d1 / d2 <= ratio (0.8 exactly is accepted); rejects d2 = 0 and a missing second neighbour.'''
     r = config.MATCH_RATIO if ratio is None else ratio
     if not (d2 > 0) or not np.isfinite(d2):  # not in paper: identical neighbours are ambiguous; no second means no test
         return False
@@ -27,9 +25,7 @@ def _ratio(d1: float, d2: float) -> float:
 
 def match(queries: np.ndarray, database, method: str = "bbf", ratio: float = None, max_candidates=None,
           different_object: bool = None) -> list:
-    '''
-    One Match per query row, each matched on its own (several queries may share a database row).
-    '''
+    '''One Match per query row, each matched on its own (several queries may share a database row).'''
     queries = np.atleast_2d(np.asarray(queries, dtype=np.float64))
     if method == "exact":
         found = ExactMatcher(database, different_object).two_nearest(queries)

@@ -12,9 +12,7 @@ RANGE_TOL = 1e-12 # float noise allowed around [0, 1]
 
 class Pyramid:
     def __init__(self, image: np.ndarray, sigma: Sigma):
-        '''
-        Stores the preprocessed (not doubled) image and the Sigma schedule; builds nothing.
-        '''
+        '''Stores the preprocessed (not doubled) image and the Sigma schedule; builds nothing.'''
         if not isinstance(image, np.ndarray) or image.ndim != 2:
             raise ValueError("The image must be a 2D numpy array.")
         if image.dtype != np.float64:
@@ -31,17 +29,13 @@ class Pyramid:
 
     # Building
     def upsample(self, image: np.ndarray) -> np.ndarray:
-        '''
-        Doubles the image with linear interpolation if the upsample factor is 2 (section 3.3).
-        '''
+        '''Doubles the image with linear interpolation if the upsample factor is 2 (section 3.3).'''
         if self.sigma.upsample_factor() != 2:
             return image
         return np.clip(preprocess(image).double_size(), 0.0, 1.0)
 
     def build_gaussian_octave(self, base: np.ndarray, octave_index: int) -> np.ndarray:
-        '''
-        Builds the s + 3 Gaussian levels of one octave by incremental blurring (section 3, figure 1).
-        '''
+        '''Builds the s + 3 Gaussian levels of one octave by incremental blurring (section 3, figure 1).'''
         steps = self.sigma.blur_steps_for_octave(octave_index)
         if octave_index == 0:
             levels = [Matrix.gaussian_blur(base, steps[0])]
@@ -53,21 +47,15 @@ class Pyramid:
         return np.stack(levels)
 
     def build_dog_octave(self, gaussian_octave: np.ndarray) -> np.ndarray:
-        '''
-        Raw differences of neighbouring Gaussian levels, s + 2 levels (section 3, equation 1).
-        '''
+        '''Raw differences of neighbouring Gaussian levels, s + 2 levels (section 3, equation 1).'''
         return gaussian_octave[1:] - gaussian_octave[:-1]
 
     def downsample(self, gaussian_octave: np.ndarray) -> np.ndarray:
-        '''
-        Every second pixel of level s, starting at index 0 (new pixel j = old pixel 2j).
-        '''
+        '''Every second pixel of level s, starting at index 0 (new pixel j = old pixel 2j).'''
         return gaussian_octave[self.sigma.downsample_level()][::2, ::2].copy()
 
     def build(self):
-        '''
-        Builds and stores the Gaussian and DoG stacks for every octave, then verifies them.
-        '''
+        '''Builds and stores the Gaussian and DoG stacks for every octave, then verifies them.'''
         self.gaussian_stack = []
         self.dog_stack = []
         n_octaves = self.sigma.number_of_octaves(self.original_shape)
@@ -95,55 +83,41 @@ class Pyramid:
             raise IndexError(f"Octave index {o} is out of range [0, {len(self.gaussian_stack) - 1}].")
 
     def number_of_octaves(self) -> int:
-        '''
-        How many octaves were built.
-        '''
+        '''How many octaves were built.'''
         self._check_built()
         return len(self.gaussian_stack)
 
     def gaussian_octave(self, o: int) -> np.ndarray:
-        '''
-        3D Gaussian stack of octave o.
-        '''
+        '''3D Gaussian stack of octave o.'''
         self._check_octave(o)
         return self.gaussian_stack[o]
 
     def gaussian_level(self, o: int, i: int) -> np.ndarray:
-        '''
-        Gaussian level i of octave o.
-        '''
+        '''Gaussian level i of octave o.'''
         octave = self.gaussian_octave(o)
         if not 0 <= i < octave.shape[0]:
             raise IndexError(f"Gaussian level {i} is out of range [0, {octave.shape[0] - 1}].")
         return octave[i]
 
     def dog_octave(self, o: int) -> np.ndarray:
-        '''
-        3D DoG stack of octave o.
-        '''
+        '''3D DoG stack of octave o.'''
         self._check_octave(o)
         return self.dog_stack[o]
 
     def dog_level(self, o: int, j: int) -> np.ndarray:
-        '''
-        DoG level j of octave o.
-        '''
+        '''DoG level j of octave o.'''
         octave = self.dog_octave(o)
         if not 0 <= j < octave.shape[0]:
             raise IndexError(f"DoG level {j} is out of range [0, {octave.shape[0] - 1}].")
         return octave[j]
 
     def octave_shape(self, o: int) -> tuple:
-        '''
-        (height, width) of octave o.
-        '''
+        '''(height, width) of octave o.'''
         return self.gaussian_octave(o).shape[1:]
 
     # Verification
     def verify_pyramid(self):
-        '''
-        Checks the built pyramid and raises an error naming the failed check.
-        '''
+        '''Checks the built pyramid and raises an error naming the failed check.'''
         def fail(check):
             raise ValueError(f"Pyramid check failed: {check}.")
 

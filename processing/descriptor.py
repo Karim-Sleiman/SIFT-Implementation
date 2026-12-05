@@ -14,9 +14,7 @@ VERIFY_SAMPLE = 50 # keypoints whose descriptors verify_descriptors recomputes
 
 class Descriptor:
     def __init__(self, gradient: Gradient, sigma: Sigma):
-        '''
-        Stores built gradients and the Sigma schedule.
-        '''
+        '''Stores built gradients and the Sigma schedule.'''
         if not gradient.built:
             raise RuntimeError("The gradients have not been built yet; call build() first.")
         self.gradient = gradient
@@ -26,9 +24,7 @@ class Descriptor:
 
     # Geometry
     def window_geometry(self, keypoint: Keypoint):
-        '''
-        (sigma, cell width w, Gaussian sigma_g, pixel radius), all in octave pixels.
-        '''
+        '''(sigma, cell width w, Gaussian sigma_g, pixel radius), all in octave pixels.'''
         n = config.DESCRIPTOR_WIDTH
         sigma = self.sigma.sigma_at_level_in_octave_pixels(keypoint.refined_level)
         w = config.DESCRIPTOR_CELL_FACTOR * sigma
@@ -37,9 +33,7 @@ class Descriptor:
         return sigma, w, sigma_g, radius
 
     def _window(self, keypoint: Keypoint):
-        '''
-        ((u, v, phi, weight), number of contributing positions that fell outside the image).
-        '''
+        '''((u, v, phi, weight), number of contributing positions that fell outside the image).'''
         if not keypoint.has_orientation():
             raise RuntimeError("Cannot describe a keypoint that has no orientation.")
         n = config.DESCRIPTOR_WIDTH
@@ -71,17 +65,13 @@ class Descriptor:
         return (u, v, phi, weight), skipped
 
     def window_samples(self, keypoint: Keypoint):
-        '''
-        (u, v, phi, weight) per pixel, in cell units of the rotated keypoint frame.
-        '''
+        '''(u, v, phi, weight) per pixel, in cell units of the rotated keypoint frame.'''
         return self._window(keypoint)[0]
 
     # Histogram and vector
     @staticmethod
     def accumulate(samples) -> np.ndarray:
-        '''
-        (n, n, r) histogram by trilinear interpolation; orientation wraps, out-of-range cells are dropped.
-        '''
+        '''(n, n, r) histogram by trilinear interpolation; orientation wraps, out-of-range cells are dropped.'''
         n, r = config.DESCRIPTOR_WIDTH, config.DESCRIPTOR_ORIENTATION_BINS
         u, v, phi, weight = samples
         col = u + n / 2 - 0.5 # bin centres at -1.5, -0.5, 0.5, 1.5 cells -> 0..n-1
@@ -103,9 +93,7 @@ class Descriptor:
 
     @staticmethod
     def normalize(raw: np.ndarray):
-        '''
-        Flatten (row, column, orientation), unit length, cap at 0.2, unit length again; None if all zero.
-        '''
+        '''Flatten (row, column, orientation), unit length, cap at 0.2, unit length again; None if all zero.'''
         vector = np.asarray(raw, dtype=np.float64).ravel()
         norm = np.linalg.norm(vector)
         if norm == 0:
@@ -124,15 +112,11 @@ class Descriptor:
         return described, skipped
 
     def compute_descriptor(self, keypoint: Keypoint):
-        '''
-        New keypoint with the descriptor set, or None if the vector is all zero.
-        '''
+        '''New keypoint with the descriptor set, or None if the vector is all zero.'''
         return self._describe(keypoint)[0]
 
     def describe_all(self, keypoints: list):
-        '''
-        (described keypoints, counts) for a list of oriented keypoints.
-        '''
+        '''(described keypoints, counts) for a list of oriented keypoints.'''
         counts = {"input": len(keypoints), "dropped": 0, "edge_skipped": 0, "output": 0}
         described = []
         for kp in keypoints:
@@ -152,9 +136,7 @@ class Descriptor:
         return described, counts
 
     def verify_descriptors(self, keypoints: list):
-        '''
-        Checks descriptors and raises an error naming the failed check.
-        '''
+        '''Checks descriptors and raises an error naming the failed check.'''
         def fail(check, kp):
             raise ValueError(f"Descriptor check failed: {check} for {kp!r}.")
 

@@ -1,7 +1,6 @@
 '''
 Helpers shared by the user-facing scripts (detect.py, match.py, detect_custom.py): loading, drawing, printing, saving.
 '''
-import argparse
 import os
 import time
 
@@ -9,14 +8,6 @@ import numpy as np
 
 KEYPOINT = "#ffd400"  # same yellow as the pipeline and all-images figures
 CORRECT, INCORRECT = "#2ca02c", "#d62728"
-
-
-class DefaultsFormatter(argparse.ArgumentDefaultsHelpFormatter):
-    '''Shows "(default: ...)" only for real values, not for None or off switches.'''
-    def _get_help_string(self, action):
-        if action.default in (None, False):
-            return action.help
-        return super()._get_help_string(action)
 
 
 def use_backend(show: bool):

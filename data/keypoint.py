@@ -16,9 +16,7 @@ def _is_whole(value) -> bool:
 
 class Keypoint:
     def __init__(self, octave: int, level: int, x: int, y: int):
-        '''
-        Sets the detection fields (stage 2); everything else starts empty.
-        '''
+        '''Sets the detection fields (stage 2); everything else starts empty.'''
         if not _is_whole(octave) or octave < 0:
             raise ValueError(f"octave must be a whole number >= 0, got {octave!r}.")
         if not _is_whole(level):
@@ -41,9 +39,7 @@ class Keypoint:
     # Setters, one per stage
     def set_refinement(self, final_x: int, final_y: int, final_level: int,
                        offset_x: float, offset_y: float, offset_level: float, contrast: float):
-        '''
-        Stores the final sample point, refined = sample + offset, and the contrast D(x_hat) (stage 3).
-        '''
+        '''Stores the final sample point, refined = sample + offset, and the contrast D(x_hat) (stage 3).'''
         if not _is_whole(final_level):
             raise ValueError(f"final level must be a whole number, got {final_level!r}.")
         if not _is_whole(final_x) or not _is_whole(final_y) or final_x < 0 or final_y < 0:
@@ -63,9 +59,7 @@ class Keypoint:
         self.contrast = float(contrast)
 
     def set_orientation(self, theta: float):
-        '''
-        Stores theta in radians, wrapped into [0, 2pi) (stage 5).
-        '''
+        '''Stores theta in radians, wrapped into [0, 2pi) (stage 5).'''
         if not self.is_refined():
             raise RuntimeError("Cannot set an orientation on a keypoint that has not been refined.")
         if not np.isfinite(theta):
@@ -74,18 +68,14 @@ class Keypoint:
         self.orientation = 0.0 if wrapped >= TWO_PI else wrapped
 
     def with_orientation(self, theta: float) -> "Keypoint":
-        '''
-        Copy of this keypoint with orientation theta and no descriptor (extra peaks, section 5).
-        '''
+        '''Copy of this keypoint with orientation theta and no descriptor (extra peaks, section 5).'''
         new = copy.copy(self)
         new.descriptor = None
         new.set_orientation(theta)
         return new
 
     def set_descriptor(self, vector):
-        '''
-        Stores the unit-length descriptor of length r * n^2 (stage 6).
-        '''
+        '''Stores the unit-length descriptor of length r * n^2 (stage 6).'''
         if not self.has_orientation():
             raise RuntimeError("Cannot set a descriptor on a keypoint that has no orientation.")
         vector = np.asarray(vector, dtype=np.float64)
@@ -109,25 +99,19 @@ class Keypoint:
 
     # Helpers
     def nearest_gaussian_level(self) -> int:
-        '''
-        Refined level rounded to the nearest whole number, halves rounded up (the flagged choice).
-        '''
+        '''Refined level rounded to the nearest whole number, halves rounded up (the flagged choice).'''
         if not self.is_refined():
             raise RuntimeError("The keypoint has not been refined yet.")
         return int(np.floor(self.refined_level + 0.5))
 
     def is_maximum(self) -> bool:
-        '''
-        True if the contrast is positive (a DoG maximum).
-        '''
+        '''True if the contrast is positive (a DoG maximum).'''
         if not self.is_refined():
             raise RuntimeError("The keypoint has not been refined yet.")
         return self.contrast > 0
 
     def to_record(self) -> dict:
-        '''
-        Flat dictionary of all fields; descriptor values become descriptor_0 ... descriptor_{len-1}.
-        '''
+        '''Flat dictionary of all fields; descriptor values become descriptor_0 ... descriptor_{len-1}.'''
         record = {
             "octave": self.octave, "level": self.level, "x": self.x, "y": self.y,
             "refined_x": self.refined_x, "refined_y": self.refined_y, "refined_level": self.refined_level,

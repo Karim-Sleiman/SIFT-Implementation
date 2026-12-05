@@ -8,43 +8,22 @@ class Gaussian:
 
     @staticmethod
     def kernel_radius(sigma:float)->int:
-        '''
-        ceil(TRUNCATION_FACTOR * sigma), rounded first to avoid float noise.
-        '''
+        '''ceil(TRUNCATION_FACTOR * sigma), rounded first to avoid float noise.'''
         if sigma <= 0:
             raise ValueError("sigma must be positive.")
         return int(np.ceil(round(TRUNCATION_FACTOR*sigma, 9)))
 
     @staticmethod
     def gaussian_kernel_1D(sigma:float)->np.ndarray:
-        '''
-        Normalized 1D gaussian kernel of length 2*radius + 1.
-        '''
+        '''Normalized 1D gaussian kernel of length 2*radius + 1.'''
         r = Gaussian.kernel_radius(sigma=sigma)
         x = np.arange(-r, r + 1, dtype=np.float64)
         kernel = np.exp(-(x*x)/(2*sigma*sigma))
         return Matrix.normalize_kernel(kernel)
 
     @staticmethod
-    def gaussian_distribution_pdf(x:float, y:float, sigma: float)-> float:
-        '''
-        implementation of the gaussian distribution following the formula in the original sift paper, page 5.
-        '''
-        return (1/(2*np.pi*sigma*sigma))*(np.exp(-1*(x*x + y*y)*(1/(2*sigma*sigma))))
-
-
-    @staticmethod
-    def gaussian_distribution_seperable(x:float, sigma: float)-> float:
-        '''
-        Seperating the horizental and vertical applications, to enhance compute efficiency
-        '''
-        return (1/(np.sqrt(2*np.pi)*sigma))*(np.exp(-1*(x*x)*(1/(2*sigma*sigma))))
-
-    @staticmethod
     def gaussian_kernel_2D(sigma:float)-> np.ndarray:
-        '''
-        Reference 2D gaussian kernel, used to test the separable version.
-        '''
+        '''Reference 2D gaussian kernel, used to test the separable version.'''
         r = Gaussian.kernel_radius(sigma=sigma)
         offsets = np.arange(-r, r + 1, dtype=np.float64)
         x, y = np.meshgrid(offsets, offsets, indexing="ij")
@@ -54,9 +33,7 @@ class Gaussian:
 class Matrix:
     @staticmethod
     def normalize_kernel(kernel:np.ndarray)-> np.ndarray:
-        '''
-        Normalize kernels.
-        '''
+        '''Normalize kernels.'''
         return kernel/np.sum(kernel)
 
     @staticmethod
@@ -75,9 +52,7 @@ class Matrix:
 
     @staticmethod
     def convolve_separable(Input: np.ndarray, kernel: np.ndarray) -> np.ndarray:
-        '''
-        Convolve rows then columns with a 1D kernel, looping over taps not pixels.
-        '''
+        '''Convolve rows then columns with a 1D kernel, looping over taps not pixels.'''
         h, w = Input.shape
         size = kernel.shape[0]
         flipped = kernel[::-1]
@@ -95,9 +70,7 @@ class Matrix:
 
     @staticmethod
     def gaussian_blur(image: np.ndarray, sigma: float) -> np.ndarray:
-        '''
-        Blur with a separable gaussian; sigma 0 returns the image unchanged.
-        '''
+        '''Blur with a separable gaussian; sigma 0 returns the image unchanged.'''
         if sigma == 0:
             return image.copy()
         kernel = Gaussian.gaussian_kernel_1D(sigma=sigma)
@@ -105,22 +78,8 @@ class Matrix:
 
 class Border:
     @staticmethod
-    def pad_zeros(matrix:np.ndarray,kernel_size:int)->np.ndarray:
-        return np.pad(matrix, pad_width=kernel_size//2, mode="constant", constant_values=0)
-
-    @staticmethod
-    def pad_reflection(matrix:np.ndarray,kernel_size:int)->np.ndarray:
-        return np.pad(matrix, pad_width=kernel_size//2, mode="symmetric")
-
-    @staticmethod
-    def pad_replication(matrix:np.ndarray,kernel_size:int)->np.ndarray:
-        return np.pad(matrix, pad_width=kernel_size//2, mode="edge")
-
-    @staticmethod
     def numpy_mode()->str:
-        '''
-        NumPy/scikit-image mode name for the configured BORDER_MODE.
-        '''
+        '''NumPy/scikit-image mode name for the configured BORDER_MODE.'''
         modes = {"reflection": "symmetric", "replication": "edge", "zeros": "constant"}
         if BORDER_MODE not in modes:
             raise ValueError("The Border mode in the configuration file needs to have an exact name.")

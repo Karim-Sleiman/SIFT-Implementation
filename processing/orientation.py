@@ -16,9 +16,7 @@ VERIFY_TOL = 1e-9
 
 class Orientation:
     def __init__(self, gradient: Gradient, sigma: Sigma):
-        '''
-        Stores built gradients and the Sigma schedule.
-        '''
+        '''Stores built gradients and the Sigma schedule.'''
         if not gradient.built:
             raise RuntimeError("The gradients have not been built yet; call build() first.")
         self.gradient = gradient
@@ -27,15 +25,11 @@ class Orientation:
         self.counts = None
 
     def keypoint_scale(self, keypoint: Keypoint) -> float:
-        '''
-        Keypoint sigma in octave pixels, from the refined level.
-        '''
+        '''Keypoint sigma in octave pixels, from the refined level.'''
         return self.sigma.sigma_at_level_in_octave_pixels(keypoint.refined_level)
 
     def window_samples(self, keypoint: Keypoint):
-        '''
-        (m, theta, weight) of every pixel within the window around the refined position.
-        '''
+        '''(m, theta, weight) of every pixel within the window around the refined position.'''
         if not keypoint.is_refined():
             raise RuntimeError("Cannot orient a keypoint that has not been refined.")
         level = keypoint.nearest_gaussian_level()
@@ -64,18 +58,14 @@ class Orientation:
 
     @staticmethod
     def build_histogram(samples) -> np.ndarray:
-        '''
-        36-bin histogram; bin i covers [10i, 10(i+1)) degrees, each sample adds its weight to one bin.
-        '''
+        '''36-bin histogram; bin i covers [10i, 10(i+1)) degrees, each sample adds its weight to one bin.'''
         _, theta, weight = samples
         bins = np.minimum((theta / (TWO_PI / ORIENTATION_BINS)).astype(int), ORIENTATION_BINS - 1) # guard float rounding at 2pi
         return np.bincount(bins, weights=weight, minlength=ORIENTATION_BINS).astype(np.float64)
 
     @staticmethod
     def find_peaks(histogram: np.ndarray) -> list:
-        '''
-        Highest bin, then every other strict local peak (wrap-around) >= 0.8 x the highest, by height.
-        '''
+        '''Highest bin, then every other strict local peak (wrap-around) >= 0.8 x the highest, by height.'''
         top = int(np.argmax(histogram))
         highest = histogram[top]
         if highest <= 0:
@@ -88,9 +78,7 @@ class Orientation:
 
     @staticmethod
     def interpolate_peak(histogram: np.ndarray, i: int) -> float:
-        '''
-        Parabola vertex through bins i-1, i, i+1 (wrap-around), as an angle in [0, 2pi).
-        '''
+        '''Parabola vertex through bins i-1, i, i+1 (wrap-around), as an angle in [0, 2pi).'''
         n = len(histogram)
         hl, hc, hr = histogram[(i - 1) % n], histogram[i], histogram[(i + 1) % n]
         denominator = hl - 2 * hc + hr
@@ -100,22 +88,16 @@ class Orientation:
         return 0.0 if angle >= TWO_PI else angle
 
     def peak_angles(self, keypoint: Keypoint) -> list:
-        '''
-        Interpolated angles of the keypoint's histogram peaks, highest first.
-        '''
+        '''Interpolated angles of the keypoint's histogram peaks, highest first.'''
         histogram = self.build_histogram(self.window_samples(keypoint))
         return [self.interpolate_peak(histogram, i) for i in self.find_peaks(histogram)]
 
     def assign_orientations(self, keypoint: Keypoint) -> list:
-        '''
-        One new keypoint per peak, highest first; the input is left unchanged.
-        '''
+        '''One new keypoint per peak, highest first; the input is left unchanged.'''
         return [keypoint.with_orientation(angle) for angle in self.peak_angles(keypoint)]
 
     def assign_all(self, keypoints: list):
-        '''
-        (oriented keypoints, counts) for a list of refined keypoints.
-        '''
+        '''(oriented keypoints, counts) for a list of refined keypoints.'''
         counts = {"input": len(keypoints), "multiple": 0, "dropped": 0, "output": 0}
         oriented = []
         for kp in keypoints:
@@ -134,9 +116,7 @@ class Orientation:
         return oriented, counts
 
     def verify_orientations(self, keypoints: list):
-        '''
-        Checks orientations and raises an error naming the failed check.
-        '''
+        '''Checks orientations and raises an error naming the failed check.'''
         def fail(check, kp):
             raise ValueError(f"Orientation check failed: {check} for {kp!r}.")
 

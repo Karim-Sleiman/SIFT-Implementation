@@ -8,9 +8,7 @@ import config.config as config
 
 class KDTree:
     def __init__(self, leaf_size: int = None):
-        '''
-        Empty tree; call build().
-        '''
+        '''Empty tree; call build().'''
         self.leaf_size = config.KDTREE_LEAF_SIZE if leaf_size is None else int(leaf_size)
         if self.leaf_size < 1:
             raise ValueError(f"leaf size must be at least 1, got {self.leaf_size}.")
@@ -20,9 +18,7 @@ class KDTree:
         self.order = None
 
     def build(self, descriptors: np.ndarray) -> "KDTree":
-        '''
-        Builds the tree over the rows of descriptors; returns self.
-        '''
+        '''Builds the tree over the rows of descriptors; returns self.'''
         self.points = np.asarray(descriptors, dtype=np.float64)
         dim, value, left, right, start, stop = [], [], [], [], [], []
         order = []

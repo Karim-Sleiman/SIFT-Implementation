@@ -1,8 +1,6 @@
 '''
 Our SIFT (Lowe 2004 as written) on every image: one keypoint overlay per image, a contact sheet and per-image counts.
-Run: python -m visualization.all_images
 '''
-import argparse
 import os
 import time
 
@@ -106,13 +104,3 @@ def run(results_dir: str):
             by_type.append({"type": t, "images": len(g), "statistic": stat, **{k: float(f([r[k] for r in g])) for k in fields}})
     write_table(by_type, os.path.join(data, "counts_by_type.csv"), title="Counts per image type (mean and median over images)")
     return rows
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Keypoint overlays and counts for every image.")
-    parser.add_argument("--results-dir", default="results", help="existing outputs are never overwritten")
-    run(parser.parse_args().results_dir)
-
-
-if __name__ == "__main__":
-    main()

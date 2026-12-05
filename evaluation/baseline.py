@@ -13,9 +13,7 @@ SKIMAGE_DEFAULT_C_DOG = 0.04 / 3  # scikit-image's default
 
 
 def _grouped(result: ExtractionResult, x, y, sigma, theta, octave, desc, size_key):
-    '''
-    Fills after_edges (unique locations), oriented (copies consecutive, with parent) and described (unit descriptors).
-    '''
+    '''Fills after_edges (unique locations), oriented (copies consecutive, with parent) and described (unit descriptors).'''
     keys = np.stack([x, y, size_key], axis=1) if len(x) else np.zeros((0, 3))
     _, first, parent = np.unique(keys, axis=0, return_index=True, return_inverse=True)
     parent = parent.ravel()
@@ -45,9 +43,7 @@ class OpenCVExtractor:
     ANGLE_MODES = {"direct": lambda a: np.radians(a), "flipped": lambda a: np.radians(360.0 - a)}
 
     def __init__(self, contrast_threshold: float = 0.09, angle_mode: str = "direct"):
-        '''
-        cv2.SIFT_create with 3 layers, sigma 1.6, edge threshold 10, no feature cap; OpenCV divides the threshold by 3.
-        '''
+        '''cv2.SIFT_create with 3 layers, sigma 1.6, edge threshold 10, no feature cap; OpenCV divides the threshold by 3.'''
         import cv2
         self.contrast_threshold = float(contrast_threshold)
         self.angle_mode = angle_mode
@@ -61,9 +57,7 @@ class OpenCVExtractor:
                 "input": "round(img * 255) as uint8; OpenCV doubles the image itself"}
 
     def extract(self, image: np.ndarray, describe: bool = True, contrast_orientations: bool = False) -> ExtractionResult:
-        '''
-        Oriented keypoints (with descriptors) in original pixels, plus the unique locations as "after_edges".
-        '''
+        '''Oriented keypoints (with descriptors) in original pixels, plus the unique locations as "after_edges".'''
         import cv2
         cv2.setNumThreads(1)
         result = ExtractionResult()
@@ -90,9 +84,7 @@ class OpenCVExtractor:
 
 class SkimageExtractor:
     def __init__(self, c_dog: float = 0.03, convert_angle: bool = True, shift_position: bool = True):
-        '''
-        Paper settings: upsampling 2, 3 scales, sigma_min 1.6, sigma_in 0.5, c_edge 10; c_dog is the DoG threshold.
-        '''
+        '''Paper settings: upsampling 2, 3 scales, sigma_min 1.6, sigma_in 0.5, c_edge 10; c_dog is the DoG threshold.'''
         self.c_dog = float(c_dog)
         self.convert_angle = convert_angle  # theta_ours = pi/2 - theta_skimage (it measures from the row axis)
         self.shift_position = shift_position  # its positions are delta * index; ours put pixel centres at integers
@@ -104,9 +96,7 @@ class SkimageExtractor:
                                 sigma_in=config.CAMERA_SIGMA, c_dog=self.c_dog, c_edge=config.EDGE_RATIO)
 
     def extract(self, image: np.ndarray, describe: bool = True, contrast_orientations: bool = False) -> ExtractionResult:
-        '''
-        Oriented keypoints (with descriptors), plus the unique locations as "after_edges".
-        '''
+        '''Oriented keypoints (with descriptors), plus the unique locations as "after_edges".'''
         result = ExtractionResult()
         result.image_shape = tuple(int(d) for d in image.shape)
         result.settings = {"extractor": "skimage", "c_dog": self.c_dog}

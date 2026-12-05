@@ -36,9 +36,7 @@ def _title(n_images: int, repeats: int) -> str:
 
 
 def _save(results_dir: str, fig, name: str, skip_existing: bool = False):
-    '''
-    Saves a figure; refuses to replace an existing file (or quietly skips it when skip_existing).
-    '''
+    '''Saves a figure; refuses to replace an existing file (or quietly skips it when skip_existing).'''
     folder = os.path.join(results_dir, "figures")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, name)
@@ -69,9 +67,7 @@ def _x(experiment: str, rows: list) -> np.ndarray:
 
 
 def plot_experiment(results_dir: str, experiment: str, n_images: int, repeats: int):
-    '''
-    Repeatability curves (keypoint counts for Figure 3, bars for doubling), plus the conditional orientation rates.
-    '''
+    '''Repeatability curves (keypoint counts for Figure 3, bars for doubling), plus the conditional orientation rates.'''
     if experiment == "doubling":
         return plot_doubling(results_dir, n_images, repeats)
     summary = read_csv(results_dir, f"{experiment}_summary.csv")
@@ -118,9 +114,7 @@ def plot_experiment(results_dir: str, experiment: str, n_images: int, repeats: i
 
 
 def plot_doubling(results_dir: str, n_images: int, repeats: int):
-    '''
-    Keypoint counts with doubling on and off, with the ratio, against the paper's "almost 4x".
-    '''
+    '''Keypoint counts with doubling on and off, with the ratio, against the paper's "almost 4x".'''
     summary = {r["value"]: r for r in read_csv(results_dir, "doubling_summary.csv")}
     on, off = summary["True"], summary["False"]
     counts = [float(off["mean_original_after_edges"]), float(on["mean_original_after_edges"])]
@@ -148,9 +142,7 @@ def plot_doubling(results_dir: str, n_images: int, repeats: int):
 
 
 def plot_extras(results_dir: str, n_images: int, repeats: int):
-    '''
-    Keypoint counts with scaled vs fixed threshold, and rates per octave at the default setting.
-    '''
+    '''Keypoint counts with scaled vs fixed threshold, and rates per octave at the default setting.'''
     scaled, fixed = read_csv(results_dir, "fig3_summary.csv"), read_csv(results_dir, "fig3_fixed_summary.csv")
     if scaled and fixed and not _exists(results_dir, "fig3_threshold_comparison.png"):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
@@ -192,9 +184,7 @@ def plot_extras(results_dir: str, n_images: int, repeats: int):
 
 
 def plot_baseline_overlay(results_dir: str, base: str, n_images: int, repeats: int):
-    '''
-    Figure 6 or 9 for ours (solid) with scikit-image overlaid (dashed: c_dog 0.03, dotted: its default).
-    '''
+    '''Figure 6 or 9 for ours (solid) with scikit-image overlaid (dashed: c_dog 0.03, dotted: its default).'''
     name = f"{base}_baseline.png"
     ours = read_csv(results_dir, f"{base}_summary.csv")
     others = {k: read_csv(results_dir, f"{base}{k}_summary.csv") for k in ("_skimage", "_skimage_default")}
@@ -225,9 +215,7 @@ def plot_baseline_overlay(results_dir: str, base: str, n_images: int, repeats: i
 
 
 def plot_fig8(results_dir: str, n_images: int, repeats: int):
-    '''
-    Figure 8: % correct nearest descriptor against descriptor width n, one line per number of orientation bins r.
-    '''
+    '''Figure 8: % correct nearest descriptor against descriptor width n, one line per number of orientation bins r.'''
     rows = read_csv(results_dir, "fig8_summary.csv")
     fig, ax = plt.subplots(figsize=(6.4, 4.5))
     top = 60
@@ -248,9 +236,7 @@ def plot_fig8(results_dir: str, n_images: int, repeats: int):
 
 
 def plot_fig10(results_dir: str, n_images: int, repeats: int):
-    '''
-    Figure 10: % correct nearest descriptor (exact and BBF) and repeatability against database size.
-    '''
+    '''Figure 10: % correct nearest descriptor (exact and BBF) and repeatability against database size.'''
     rows = read_csv(results_dir, "fig10_summary.csv")
     x = [float(r["mean_database_rows"]) for r in rows]
     fig, ax = plt.subplots(figsize=(6.4, 4.5))
@@ -269,9 +255,7 @@ def plot_fig10(results_dir: str, n_images: int, repeats: int):
 
 
 def plot_fig11(results_dir: str, n_images: int, repeats: int):
-    '''
-    Figure 11: probability density of the distance ratio for correct (solid) and incorrect (dotted) nearest neighbours.
-    '''
+    '''Figure 11: probability density of the distance ratio for correct (solid) and incorrect (dotted) nearest neighbours.'''
     rows = read_csv(results_dir, "fig11_keypoints.csv")
     ratio = np.array([float(r["ratio"]) for r in rows])
     correct = np.array([r["correct"] == "True" for r in rows])
@@ -292,9 +276,7 @@ def plot_fig11(results_dir: str, n_images: int, repeats: int):
 
 
 def plot_figure5(results_dir: str, result, image: np.ndarray):
-    '''
-    Figure 5 panels: (a) image, (b) candidates as circles, (c) after contrast and (d) after edges as arrows.
-    '''
+    '''Figure 5 panels: (a) image, (b) candidates as circles, (c) after contrast and (d) after edges as arrows.'''
     fig, axes = plt.subplots(2, 2, figsize=(11, 11 * image.shape[0] / image.shape[1] + 0.6))
     panels = [("(a) Image", None), (f"(b) {result.counts['candidates']} candidates", "candidates"),
               (f"(c) {result.counts['after_contrast']} after contrast threshold", "after_contrast"),

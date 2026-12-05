@@ -1,10 +1,8 @@
 '''
 Histogram smoothing experiment: smoothing the 36-bin orientation histogram (not in Lowe 2004) on the comparison protocol.
-The pipeline itself is unchanged; smoothing exists only inside this experiment. Run: python -m evaluation.histogram_smoothing
+The pipeline itself is unchanged; smoothing exists only inside this experiment.
 '''
-import argparse
 import os
-import time
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -222,29 +220,3 @@ def plot(results_dir: str, summary: list, n_images: int, repeats: int):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Orientation histogram smoothing (not in Lowe 2004).")
-    parser.add_argument("--results-dir", default="results", help="existing outputs are never overwritten")
-    parser.add_argument("--images", type=int, default=None, help="use only the first N images")
-    parser.add_argument("--repeats", type=int, default=config.EVAL_REPEATS)
-    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
-    args = parser.parse_args()
-    ex.worker_init()
-    clashes = [p for p in outputs(args.results_dir) if os.path.exists(p)]
-    if clashes:
-        raise SystemExit("Refusing to overwrite existing outputs:\n  " + "\n  ".join(clashes))
-    n = len(Dataloader(config.DATABASE_MAIN).all_items())
-    images = list(range(n if args.images is None else min(args.images, n)))
-    start = time.perf_counter()
-    summary = run(args.results_dir, images, args.repeats, args.workers)
-    for e in summary:
-        print(f"{e['variant']:<8} {e['setting']:<8} highest {e['cond_highest_mean_pct']:.1f}  all {e['cond_all_mean_pct']:.1f}  "
-              f"loc+ori {e['orientation_mean_pct']:.1f}  nearest {e['nearest_mean_pct']:.1f}  "
-              f"errors>15 {e['errors_over_15_mean_pct']:.1f}", flush=True)
-    print(f"histogram_smoothing: done in {time.perf_counter() - start:.0f} s", flush=True)
-
-
-if __name__ == "__main__":
-    main()

@@ -11,18 +11,14 @@ import config.config as config
 
 class BBFMatcher:
     def __init__(self, database, max_candidates=None, different_object: bool = None):
-        '''
-        Uses the database's k-d tree; max_candidates=None takes the config value, float("inf") removes the limit.
-        '''
+        '''Uses the database's k-d tree; max_candidates=None takes the config value, float("inf") removes the limit.'''
         self.database = database
         self.tree = database.tree()
         self.max_candidates = config.BBF_MAX_CANDIDATES if max_candidates is None else max_candidates
         self.different_object = config.SECOND_NEIGHBOUR_DIFFERENT_OBJECT if different_object is None else different_object
 
     def two_nearest(self, query: np.ndarray) -> dict:
-        '''
-        nearest, second (-1 if none), d1, d2 (inf if none) and the number of points checked, for one query.
-        '''
+        '''nearest, second (-1 if none), d1, d2 (inf if none) and the number of points checked, for one query.'''
         q = np.asarray(query, dtype=np.float64)
         tree, points, objects = self.tree, self.tree.points, self.database.object
         best = [np.inf, -1, np.inf, -1]  # d1², nearest, d2², second
@@ -53,9 +49,7 @@ class BBFMatcher:
         return self._result(best, checked)
 
     def _consider(self, best: list, sq: float, row: int, objects: np.ndarray):
-        '''
-        Updates [d1², nearest, d2², second] with one checked point.
-        '''
+        '''Updates [d1², nearest, d2², second] with one checked point.'''
         if self.different_object:
             if sq < best[0]:
                 if best[1] >= 0 and objects[row] != objects[best[1]]:

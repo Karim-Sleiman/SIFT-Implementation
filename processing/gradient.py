@@ -14,9 +14,7 @@ VERIFY_TOL = 1e-12
 
 class Gradient:
     def __init__(self, pyramid: Pyramid):
-        '''
-        Stores a built pyramid; computes nothing yet.
-        '''
+        '''Stores a built pyramid; computes nothing yet.'''
         if not pyramid.built:
             raise RuntimeError("The pyramid has not been built yet; call build() first.")
         self.pyramid = pyramid
@@ -27,9 +25,7 @@ class Gradient:
     # Formulas
     @staticmethod
     def differences(image: np.ndarray):
-        '''
-        dx = L(x+1, y) - L(x-1, y) and dy = L(x, y+1) - L(x, y-1), padded by the configured border mode.
-        '''
+        '''dx = L(x+1, y) - L(x-1, y) and dy = L(x, y+1) - L(x, y-1), padded by the configured border mode.'''
         padded = Border.pad_configured(matrix=image, kernel_size=3) # pads by 1
         dx = padded[1:-1, 2:] - padded[1:-1, :-2] # columns
         dy = padded[2:, 1:-1] - padded[:-2, 1:-1] # rows
@@ -37,32 +33,24 @@ class Gradient:
 
     @staticmethod
     def magnitude(dx, dy):
-        '''
-        sqrt(dx^2 + dy^2).
-        '''
+        '''sqrt(dx^2 + dy^2).'''
         return np.sqrt(dx * dx + dy * dy)
 
     @staticmethod
     def orientation(dx, dy):
-        '''
-        atan2(dy, dx) wrapped into [0, 2pi).
-        '''
+        '''atan2(dy, dx) wrapped into [0, 2pi).'''
         theta = np.mod(np.arctan2(dy, dx), TWO_PI)
         return np.where(theta >= TWO_PI, 0.0, theta)
 
     @staticmethod
     def compute_level(image: np.ndarray):
-        '''
-        (m, theta) of one image.
-        '''
+        '''(m, theta) of one image.'''
         dx, dy = Gradient.differences(image)
         return Gradient.magnitude(dx, dy), Gradient.orientation(dx, dy)
 
     # Building
     def build(self):
-        '''
-        m and theta for every Gaussian level of every octave, stored read-only, then verified.
-        '''
+        '''m and theta for every Gaussian level of every octave, stored read-only, then verified.'''
         self.magnitude_stack = []
         self.orientation_stack = []
         for o in range(self.pyramid.number_of_octaves()):
@@ -91,40 +79,30 @@ class Gradient:
             raise IndexError(f"Level {i} is out of range [0, {stack.shape[0] - 1}].")
 
     def magnitude_octave(self, o: int) -> np.ndarray:
-        '''
-        3D magnitude stack of octave o.
-        '''
+        '''3D magnitude stack of octave o.'''
         self._check_octave(o)
         return self.magnitude_stack[o]
 
     def orientation_octave(self, o: int) -> np.ndarray:
-        '''
-        3D orientation stack of octave o.
-        '''
+        '''3D orientation stack of octave o.'''
         self._check_octave(o)
         return self.orientation_stack[o]
 
     def magnitude_level(self, o: int, i: int) -> np.ndarray:
-        '''
-        Magnitude of Gaussian level i in octave o.
-        '''
+        '''Magnitude of Gaussian level i in octave o.'''
         stack = self.magnitude_octave(o)
         self._check_level(stack, i)
         return stack[i]
 
     def orientation_level(self, o: int, i: int) -> np.ndarray:
-        '''
-        Orientation of Gaussian level i in octave o.
-        '''
+        '''Orientation of Gaussian level i in octave o.'''
         stack = self.orientation_octave(o)
         self._check_level(stack, i)
         return stack[i]
 
     # Verification
     def verify_gradients(self):
-        '''
-        Checks the stored gradients and raises an error naming the failed check.
-        '''
+        '''Checks the stored gradients and raises an error naming the failed check.'''
         def fail(check):
             raise ValueError(f"Gradient check failed: {check}.")
 

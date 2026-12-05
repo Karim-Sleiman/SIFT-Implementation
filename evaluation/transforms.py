@@ -8,9 +8,7 @@ from utils.maths import Matrix
 
 
 def sample_parameters(rng: np.random.Generator, noise: float = 0.01, tilt_deg: float = 0.0) -> dict:
-    '''
-    Draws rotation, scale, stretch, contrast, brightness and axes; noise and tilt are set, not drawn.
-    '''
+    '''Draws rotation, scale, stretch, contrast, brightness and axes; noise and tilt are set, not drawn.'''
     return {
         "rotation": float(rng.uniform(0, 2 * np.pi)),
         "scale": float(rng.uniform(0.2, 0.9)),
@@ -32,9 +30,7 @@ def _axis_scale(angle: float, factor: float) -> np.ndarray:
 
 
 def linear_part(params: dict) -> np.ndarray:
-    '''
-    2x2 matrix acting on (x, y): scale * rotation * stretch * tilt foreshortening.
-    '''
+    '''2x2 matrix acting on (x, y): scale * rotation * stretch * tilt foreshortening.'''
     c, s = np.cos(params["rotation"]), np.sin(params["rotation"])
     rotation = np.array([[c, -s], [s, c]])
     stretch = _axis_scale(params["stretch_axis"], params["stretch"])
@@ -43,9 +39,7 @@ def linear_part(params: dict) -> np.ndarray:
 
 
 def affine_matrix(params: dict, shape: tuple):
-    '''
-    (3x3 matrix from original (x, y, 1) to transformed pixels, output shape), whole image kept in frame.
-    '''
+    '''(3x3 matrix from original (x, y, 1) to transformed pixels, output shape), whole image kept in frame.'''
     h, w = shape
     A = linear_part(params)
     corners = np.array([[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]], dtype=np.float64)
@@ -59,9 +53,7 @@ def affine_matrix(params: dict, shape: tuple):
 
 
 def apply(image: np.ndarray, params: dict):
-    '''
-    (transformed image, valid-pixel mask): anti-alias blur, warp, a*I + b, noise.
-    '''
+    '''(transformed image, valid-pixel mask): anti-alias blur, warp, a*I + b, noise.'''
     M, out_shape = affine_matrix(params, image.shape)
     h, w = image.shape
 

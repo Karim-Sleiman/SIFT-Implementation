@@ -16,9 +16,7 @@ NEIGHBOUR_OFFSETS = [(dj, dy, dx) for dj in (-1, 0, 1) for dy in (-1, 0, 1) for 
 
 class Detection:
     def __init__(self, pyramid: Pyramid, sigma: Sigma):
-        '''
-        Stores a built pyramid, the Sigma schedule, the searchable levels and the border.
-        '''
+        '''Stores a built pyramid, the Sigma schedule, the searchable levels and the border.'''
         if not pyramid.built:
             raise RuntimeError("The pyramid has not been built yet; call build() first.")
         if not isinstance(EXTREMA_BORDER, int) or EXTREMA_BORDER < 1:
@@ -37,9 +35,7 @@ class Detection:
     # Stage 2: scale-space extrema
     @staticmethod
     def is_extremum_reference(dog_octave: np.ndarray, j: int, y: int, x: int) -> bool:
-        '''
-        Per-pixel reference: strictly above or below all 26 neighbours (test only).
-        '''
+        '''Per-pixel reference: strictly above or below all 26 neighbours (test only).'''
         centre = dog_octave[j, y, x]
         is_max, is_min = True, True
         for dj, dy, dx in NEIGHBOUR_OFFSETS:
@@ -53,9 +49,7 @@ class Detection:
         return True
 
     def extrema_masks(self, dog_octave: np.ndarray, j: int):
-        '''
-        (maxima, minima) masks of level j, comparing the interior with 26 shifted arrays.
-        '''
+        '''(maxima, minima) masks of level j, comparing the interior with 26 shifted arrays.'''
         _, h, w = dog_octave.shape
         b = self.border
         maxima = np.zeros((h, w), dtype=bool)
@@ -76,9 +70,7 @@ class Detection:
         return maxima, minima
 
     def find_extrema_in_octave(self, o: int) -> list:
-        '''
-        Candidate keypoints of octave o, ordered by level, then y, then x.
-        '''
+        '''Candidate keypoints of octave o, ordered by level, then y, then x.'''
         dog_octave = self.pyramid.dog_octave(o)
         keypoints = []
         for j in self.searchable_levels:
@@ -89,9 +81,7 @@ class Detection:
         return keypoints
 
     def detect_extrema(self) -> list:
-        '''
-        Candidates from every octave, stored and verified.
-        '''
+        '''Candidates from every octave, stored and verified.'''
         self.counts = {}
         candidates = []
         for o in range(self.pyramid.number_of_octaves()):
@@ -102,9 +92,7 @@ class Detection:
         return candidates
 
     def extrema_counts(self) -> dict:
-        '''
-        Maxima, minima and totals per (octave, level), per octave, and overall.
-        '''
+        '''Maxima, minima and totals per (octave, level), per octave, and overall.'''
         if self.candidates is None:
             raise RuntimeError("No candidates yet; call detect_extrema() first.")
         per_level = {key: {"maxima": mx, "minima": mn, "total": mx + mn} for key, (mx, mn) in sorted(self.counts.items())}
@@ -117,9 +105,7 @@ class Detection:
         return {"per_level": per_level, "per_octave": per_octave, "overall": overall}
 
     def verify_extrema(self, keypoints: list):
-        '''
-        Checks candidates and raises an error naming the failed check.
-        '''
+        '''Checks candidates and raises an error naming the failed check.'''
         def fail(check, kp):
             raise ValueError(f"Extrema check failed: {check} for {kp!r}.")
 
@@ -148,18 +134,14 @@ class Detection:
 
     # Stage 3: sub-pixel refinement and contrast threshold
     def contrast_threshold(self) -> float:
-        '''
-        0.03 * (k - 1) / (2^(1/3) - 1): exactly 0.03 at s = 3 (the s scaling is our extension, switchable).
-        '''
+        '''0.03 * (k - 1) / (2^(1/3) - 1): exactly 0.03 at s = 3 (the s scaling is our extension, switchable).'''
         if not CONTRAST_SCALE_WITH_S:
             return CONTRAST_THRESHOLD
         return CONTRAST_THRESHOLD * self.sigma.dog_factor() / (2 ** (1 / 3) - 1)
 
     @staticmethod
     def derivatives(dog_octave: np.ndarray, level: int, y: int, x: int):
-        '''
-        (gradient, Hessian) from the 3x3x3 cube, axis order (x, y, level).
-        '''
+        '''(gradient, Hessian) from the 3x3x3 cube, axis order (x, y, level).'''
         c = dog_octave[level - 1:level + 2, y - 1:y + 2, x - 1:x + 2] # indexed [level, y, x]
         centre = c[1, 1, 1]
 
@@ -182,9 +164,7 @@ class Detection:
 
     @staticmethod
     def solve_offset(gradient: np.ndarray, hessian: np.ndarray):
-        '''
-        x_hat = -H^-1 grad (equation 3), or None if H is singular or the result isn't finite.
-        '''
+        '''x_hat = -H^-1 grad (equation 3), or None if H is singular or the result isn't finite.'''
         try:
             offset = -np.linalg.solve(hessian, gradient)
         except np.linalg.LinAlgError:
@@ -200,9 +180,7 @@ class Detection:
                 and b <= x <= w - 1 - b and b <= y <= h - 1 - b)
 
     def _refine_with_outcome(self, keypoint: Keypoint):
-        '''
-        (refined keypoint or None, outcome name); the input keypoint is left unchanged.
-        '''
+        '''(refined keypoint or None, outcome name); the input keypoint is left unchanged.'''
         o = keypoint.octave
         dog_octave = self.pyramid.dog_octave(o)
         level, y, x = keypoint.level, keypoint.y, keypoint.x
@@ -227,21 +205,15 @@ class Detection:
         return None, "not_converged"
 
     def refine_candidate(self, keypoint: Keypoint):
-        '''
-        Refined copy of the candidate, or None if it is discarded.
-        '''
+        '''Refined copy of the candidate, or None if it is discarded.'''
         return self._refine_with_outcome(keypoint)[0]
 
     def passes_contrast(self, keypoint: Keypoint) -> bool:
-        '''
-        True if |D(x_hat)| >= the contrast threshold (raw DoG values).
-        '''
+        '''True if |D(x_hat)| >= the contrast threshold (raw DoG values).'''
         return abs(keypoint.contrast) >= self.contrast_threshold()
 
     def refine_and_threshold(self, candidates: list = None):
-        '''
-        (kept keypoints, outcome counts) after refinement, contrast test and duplicate removal.
-        '''
+        '''(kept keypoints, outcome counts) after refinement, contrast test and duplicate removal.'''
         if candidates is None:
             if self.candidates is None:
                 raise RuntimeError("No candidates yet; call detect_extrema() first.")
@@ -273,9 +245,7 @@ class Detection:
         return kept, counts
 
     def verify_refinement(self, keypoints: list, tol: float = 1e-12):
-        '''
-        Checks refined keypoints and raises an error naming the failed check.
-        '''
+        '''Checks refined keypoints and raises an error naming the failed check.'''
         def fail(check, kp):
             raise ValueError(f"Refinement check failed: {check} for {kp!r}.")
 
@@ -316,23 +286,17 @@ class Detection:
     # Stage 4: edge response elimination
     @staticmethod
     def edge_threshold() -> float:
-        '''
-        (r + 1)^2 / r: 12.1 for r = 10.
-        '''
+        '''(r + 1)^2 / r: 12.1 for r = 10.'''
         return (EDGE_RATIO + 1) ** 2 / EDGE_RATIO
 
     def spatial_hessian(self, keypoint: Keypoint):
-        '''
-        (D_xx, D_yy, D_xy) at the keypoint's final sample, from Stage 3's derivatives.
-        '''
+        '''(D_xx, D_yy, D_xy) at the keypoint's final sample, from Stage 3's derivatives.'''
         _, hessian = self.derivatives(self.pyramid.dog_octave(keypoint.octave), keypoint.level, keypoint.y, keypoint.x)
         return hessian[0, 0], hessian[1, 1], hessian[0, 1]
 
     @staticmethod
     def curvature_ratio(dxx: float, dyy: float, dxy: float):
-        '''
-        Tr^2 / Det, or None when Det <= 0.
-        '''
+        '''Tr^2 / Det, or None when Det <= 0.'''
         det = dxx * dyy - dxy * dxy
         if det <= 0:
             return None
@@ -340,9 +304,7 @@ class Detection:
 
     @staticmethod
     def edge_outcome(dxx: float, dyy: float, dxy: float) -> str:
-        '''
-        "negative_det", "zero_det", "ratio_too_high" or "kept".
-        '''
+        '''"negative_det", "zero_det", "ratio_too_high" or "kept".'''
         trace = dxx + dyy
         det = dxx * dyy - dxy * dxy
         if det < 0:
@@ -355,15 +317,11 @@ class Detection:
         return "kept"
 
     def passes_edge_test(self, keypoint: Keypoint) -> bool:
-        '''
-        True if Det > 0 and Tr^2 / Det < (r + 1)^2 / r (strict).
-        '''
+        '''True if Det > 0 and Tr^2 / Det < (r + 1)^2 / r (strict).'''
         return self.edge_outcome(*self.spatial_hessian(keypoint)) == "kept"
 
     def eliminate_edges(self, keypoints: list = None):
-        '''
-        (kept keypoints, outcome counts) after the edge test.
-        '''
+        '''(kept keypoints, outcome counts) after the edge test.'''
         if keypoints is None:
             if self.refined is None:
                 raise RuntimeError("No refined keypoints yet; call refine_and_threshold() first.")
@@ -386,9 +344,7 @@ class Detection:
         return kept, counts
 
     def verify_edges(self, keypoints: list):
-        '''
-        Checks edge-tested keypoints and raises an error naming the failed check.
-        '''
+        '''Checks edge-tested keypoints and raises an error naming the failed check.'''
         def fail(check, kp):
             raise ValueError(f"Edge check failed: {check} for {kp!r}.")
 
@@ -409,9 +365,7 @@ class Detection:
 
     # Convenience
     def run(self):
-        '''
-        Stages 2 to 4; returns (final keypoints, counts after each stage).
-        '''
+        '''Stages 2 to 4; returns (final keypoints, counts after each stage).'''
         candidates = self.detect_extrema()
         refined, refinement_counts = self.refine_and_threshold(candidates)
         final, edge_counts = self.eliminate_edges(refined)

@@ -34,18 +34,16 @@ def transform_parameters(args) -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Transform an image, match it to the original, and draw the matches. "
-                                                 "Defaults: rotation 30, scale 0.6, tilt 20, noise 0.01; with --seed and no explicit "
-                                                 "values, a random transform from the evaluation ranges is drawn instead.")
-    parser.add_argument("image", help="path to the image")
-    parser.add_argument("--rotation", type=float, default=None, help="rotation in degrees (default 30)")
-    parser.add_argument("--scale", type=float, default=None, help="scale factor (default 0.6)")
-    parser.add_argument("--tilt", type=float, default=None, help="viewpoint tilt in degrees, a cos(tilt) foreshortening (default 20)")
-    parser.add_argument("--noise", type=float, default=None, help="uniform noise amplitude, as a fraction of the range (default 0.01)")
-    parser.add_argument("--seed", type=int, default=None, help="draw a random transform with this seed")
-    parser.add_argument("--bbf", action="store_true", help="Best-Bin-First search (200 checks) instead of exact search")
-    parser.add_argument("--out", default=None, help="output PNG (default: <image_name>_matches.png in the working directory)")
-    parser.add_argument("--show", action="store_true", help="also open the figure in a window")
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("image")
+    parser.add_argument("--rotation", type=float, default=None)  # degrees
+    parser.add_argument("--scale", type=float, default=None)
+    parser.add_argument("--tilt", type=float, default=None)  # degrees
+    parser.add_argument("--noise", type=float, default=None)
+    parser.add_argument("--seed", type=int, default=None)  # random transform from the evaluation ranges
+    parser.add_argument("--bbf", action="store_true")  # Best-Bin-First instead of exact search
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--show", action="store_true")
     args = parser.parse_args()
     if args.scale is not None and args.scale <= 0:
         parser.error("--scale must be positive")

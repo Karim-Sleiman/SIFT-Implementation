@@ -11,16 +11,12 @@ from matching.bbf import BBFMatcher
 
 
 def build_database(results: list, image_ids: list = None) -> MatchDatabase:
-    '''
-    MatchDatabase of the originals (extracted with descriptors, same settings as the queries).
-    '''
+    '''MatchDatabase of the originals (extracted with descriptors, same settings as the queries).'''
     return MatchDatabase(results, image_ids)
 
 
 def query_packet(result, mask: np.ndarray, matrix: np.ndarray) -> dict:
-    '''
-    The eligible described keypoints of a transformed image, with their descriptors and the transform.
-    '''
+    '''The eligible described keypoints of a transformed image, with their descriptors and the transform.'''
     arrays = result.arrays["described"]
     keep = eligible(arrays, mask, config.EVAL_ELIGIBLE_RADIUS) if len(arrays["x"]) else np.zeros(0, dtype=bool)
     packet = {k: np.asarray(arrays[k])[keep] for k in ("x", "y", "sigma", "theta", "octave")}
@@ -31,9 +27,7 @@ def query_packet(result, mask: np.ndarray, matrix: np.ndarray) -> dict:
 
 def nearest_descriptor_eval(query_arrays: dict, descriptors: np.ndarray, eligible_mask: np.ndarray, matrix: np.ndarray,
                             database: MatchDatabase, image_id, method: str = "exact", bbf: BBFMatcher = None) -> dict:
-    '''
-    Per eligible query keypoint: nearest row, d1, d2, ratio, checked (BBF) and whether the nearest is its true match.
-    '''
+    '''Per eligible query keypoint: nearest row, d1, d2, ratio, checked (BBF) and whether the nearest is its true match.'''
     idx = np.flatnonzero(eligible_mask)
     q = np.asarray(descriptors)[idx]
     if len(idx) == 0 or len(database) == 0:
@@ -57,8 +51,6 @@ def nearest_descriptor_eval(query_arrays: dict, descriptors: np.ndarray, eligibl
 
 
 def evaluate_packet(packet: dict, database: MatchDatabase, image_id, method: str = "exact", bbf: BBFMatcher = None) -> dict:
-    '''
-    nearest_descriptor_eval on a query_packet (all of its keypoints are eligible).
-    '''
+    '''nearest_descriptor_eval on a query_packet (all of its keypoints are eligible).'''
     return nearest_descriptor_eval(packet, packet["descriptors"], np.ones(len(packet["x"]), dtype=bool), packet["matrix"],
                                    database, image_id, method, bbf)

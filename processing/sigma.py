@@ -34,77 +34,54 @@ class Sigma:
 
     # Functions for calculating the sigmas and other parameters of the algorithm.
     def k(self):
-        '''
-        the scale ratio between neighbouring levels
-        '''
+        '''the scale ratio between neighbouring levels'''
         return 2**(1/self.scale_samples)
 
     def upsample_factor(self):
-        '''
-        the factor by which the image is upsampled to create the first octave.
-        '''
+        '''the factor by which the image is upsampled to create the first octave.'''
         if self.doubling_flag:
             return 2
         else:
             return 1
 
     def input_blur(self):
-        '''
-        the amount of blur that is assumed to be present in the input image.
-        '''
+        '''the amount of blur that is assumed to be present in the input image.'''
         return self.sigma_camera_blur*self.upsample_factor()
 
     def gaussian_levels_per_octave(self):
-        '''
-        the number of gaussian levels per octave.
-        '''
+        '''the number of gaussian levels per octave.'''
         return self.scale_samples + 3
 
     def dog_levels_per_octave(self):
-        '''
-        the number of dog levels per octave.
-        '''
+        '''the number of dog levels per octave.'''
         return self.scale_samples + 2
 
     def searchable_levels_indices(self):
-        '''
-        Indices of the Difference-of-Gaussian (DoG) levels searched for extrema:
-        every DoG level except the lowest and the highest, which lack a neighbour on one side.
-        '''
+        '''DoG levels searched for extrema: all but the lowest and highest.'''
         return list(range(1, self.dog_levels_per_octave()-1))
 
     def downsample_level(self):
-        '''
-        the level at which the image is downsampled to create the next octave.
-        '''
+        '''the level at which the image is downsampled to create the next octave.'''
         return self.gaussian_levels_per_octave() - 3
 
     def dog_factor(self):
-        '''
-        the factor for your contrast threshold
-        '''
+        '''the factor for your contrast threshold'''
         return self.k() - 1
 
     # Functions for one octave schedule.
     def total_sigmas(self):
-        '''
-        the list of sigmas per octave.
-        '''
+        '''the list of sigmas per octave.'''
         list_sigmas = []
         for i in range(self.gaussian_levels_per_octave()):
             list_sigmas.append(self.sigma_zero * (self.k() ** i))
         return list_sigmas
 
     def base_extra_blur(self):
-        '''
-        the extra Gaussian blur applied once, only to octave 0's base, taking it from the input blur to the base sigma.
-        '''
+        '''the extra Gaussian blur applied once, only to octave 0's base, taking it from the input blur to the base sigma.'''
         return np.sqrt(self.sigma_zero**2 - self.input_blur()**2)
 
     def incremental_blurs(self):
-        '''
-        Blur applied to the previous Gaussian level to produce each level after the first; the same in every octave.
-        '''
+        '''Blur applied to the previous Gaussian level to produce each level after the first; the same in every octave.'''
         list_sigmas = self.total_sigmas()
         incremental_sigmas = []
         for i in range(1,len(list_sigmas)):
@@ -112,11 +89,7 @@ class Sigma:
         return incremental_sigmas
 
     def blur_steps_for_octave(self, octave_index:int):
-        '''
-        The blur steps for a given octave.
-        for octave 0, returns the base blur followed by the incremental blurs;
-        for later octaves, returns the incremental blurs only.
-        '''
+        '''Blur steps of an octave: the base blur then the increments for octave 0, only the increments after.'''
         if octave_index == 0:
             return [self.base_extra_blur()] + self.incremental_blurs()
         else:
@@ -125,9 +98,7 @@ class Sigma:
     # Functions for the whole pyramid schedule.
     # For an image of size (h,w), the number of octaves is determined by the minimum dimension of the image.
     def number_of_octaves(self, image_shape:tuple):
-        '''
-        the number of octaves in the pyramid.
-        '''
+        '''the number of octaves in the pyramid.'''
         min_dim = min(image_shape) * self.upsample_factor()
 
         # check for small images
@@ -137,42 +108,19 @@ class Sigma:
 
     # Absolute scale
     def octave_to_original_factor(self, octave_index:int):
-        '''
-        how big octave o's pixel is in original pixels.
-        '''
+        '''how big octave o's pixel is in original pixels.'''
         return (2**octave_index)/self.upsample_factor()
 
     def sigma_at_level_in_octave_pixels(self, level_index:float):
-        '''
-        Blur sigma at a certain level, in octave pixels, the same in every octave.
-        '''
+        '''Blur sigma at a certain level, in octave pixels, the same in every octave.'''
         return self.sigma_zero * 2 **(level_index/self.scale_samples)
 
     def sigma_in_original_pixels(self, octave_index:int, level_index:float):
-        '''
-        Blur sigma at a certain level in a certain octave, in original pixels.
-        '''
+        '''Blur sigma at a certain level in a certain octave, in original pixels.'''
         return self.sigma_at_level_in_octave_pixels(level_index) * self.octave_to_original_factor(octave_index)
 
-    def full_schedule(self, image_shape:tuple):
-        '''
-        Returns the full schedule for the image pyramid.
-        Returns a list of lists, where each sub-list is the schedule for octave i, 
-        and each element in the sub-list is a tuple of (octave_index, level_index, sigma_in_original_pixels).
-        '''
-        schedule = []
-        for o in range(self.number_of_octaves(image_shape)):
-            sub_list = []
-            for l in range(self.gaussian_levels_per_octave()):
-                sub_list.append((o, l, self.sigma_in_original_pixels(o, l)))
-            schedule.append(sub_list)   
-        return schedule
-    
     def verify_schedule(self, tol: float = 1e-9):
-        '''
-        Checks the schedule's internal consistency within a small tolerance,
-        and raises an error naming the failed check and its values.
-        '''
+        '''Checks the schedule is consistent; raises naming the failed check.'''
         def close(a, b):
             return np.isclose(a, b, rtol=tol, atol=tol)
 

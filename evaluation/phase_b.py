@@ -1,6 +1,6 @@
 '''
 Phase B figures that need more than one setting per extraction: Figure 8 (descriptor shape), Figures 10 and 11
-(database size, BBF, distance ratio), the scikit-image baseline table, and the matching demo.
+(database size, BBF, distance ratio) and the scikit-image baseline table.
 '''
 import os
 import time
@@ -33,7 +33,6 @@ def outputs(results_dir: str, experiment: str) -> list:
         "fig10_11": [os.path.join(data, f) for f in ("fig11_keypoints.csv", "fig11_sweep.csv", "fig10_rows.csv", "fig10_summary.csv")]
                     + [os.path.join(figures, "fig10.png"), os.path.join(figures, "fig11.png")],
         "baseline": [os.path.join(data, "baseline_timing.csv"), os.path.join(data, "baseline_table.csv")],
-        "demo": [os.path.join(figures, "demo.png"), os.path.join(data, "demo_matches.csv")],
     }[experiment]
 
 
@@ -46,9 +45,7 @@ def _transformed(image_index: int, repeat: int, image: np.ndarray, extra: dict):
 
 
 def _slim(result: ExtractionResult) -> ExtractionResult:
-    '''
-    Only what a database needs: described arrays, descriptors and the image shape.
-    '''
+    '''Only what a database needs: described arrays, descriptors and the image shape.'''
     out = ExtractionResult()
     out.arrays = {"described": result.arrays["described"]}
     out.descriptors, out.image_shape = result.descriptors, result.image_shape
@@ -61,9 +58,7 @@ def fig8_variants() -> list:
 
 
 def fig8_task(image_index: int, repeats: int):
-    '''
-    Stages 1-5 once per image, then all 15 descriptor shapes for the original and each transform.
-    '''
+    '''Stages 1-5 once per image, then all 15 descriptor shapes for the original and each transform.'''
     image = Dataloader(config.DATABASE_MAIN).get_item(image_index)
     variants = fig8_variants()
     originals = [_slim(r) for r in Extractor().extract_variants(image, variants)]
@@ -107,9 +102,7 @@ def run_fig8(results_dir: str, images: list, repeats: int, workers: int):
 
 # Figures 10 and 11: database size, BBF, distance ratio
 def fig10_extract(results_dir: str, image_index: int, repeats: int):
-    '''
-    Original (cached) and transformed extractions: query packets plus location+scale+orientation counts.
-    '''
+    '''Original (cached) and transformed extractions: query packets plus location+scale+orientation counts.'''
     loader = Dataloader(config.DATABASE_MAIN)
     image = loader.get_item(image_index)
     extractor = Extractor()
@@ -144,9 +137,7 @@ def database_sizes(total_rows: int) -> list:
 
 
 def fig10_task(results_dir: str, images: list, image_index: int, packets: list):
-    '''
-    Per database size: own original plus a seeded random subset of the others; exact and BBF nearest descriptors.
-    '''
+    '''Per database size: own original plus a seeded random subset of the others; exact and BBF nearest descriptors.'''
     full = _full_database(results_dir, images)
     own = np.flatnonzero(full.image == image_index)
     others = np.flatnonzero(full.image != image_index)
@@ -226,9 +217,7 @@ def run_fig10_11(results_dir: str, images: list, repeats: int, workers: int):
 
 # Baseline: timing and the comparison table
 def run_baseline(results_dir: str, images: list):
-    '''
-    Single-process time per image for ours and scikit-image (both thresholds), then the default-setting table.
-    '''
+    '''Single-process time per image for ours and scikit-image (both thresholds), then the default-setting table.'''
     import csv
     loader = Dataloader(config.DATABASE_MAIN)
     extractors = {"ours": Extractor(), "skimage_0.03": SkimageExtractor(0.03), "skimage_default": SkimageExtractor(SKIMAGE_DEFAULT_C_DOG)}
@@ -259,7 +248,7 @@ def run_baseline(results_dir: str, images: list):
     ex.write_csv(os.path.join(results_dir, "data", "baseline_table.csv"), table)
 
 
-def run(results_dir: str, experiment: str, images: list, repeats: int, workers: int, demo_image: int = 8):
+def run(results_dir: str, experiment: str, images: list, repeats: int, workers: int):
     from visualization import plots
     if experiment == "fig8":
         run_fig8(results_dir, images, repeats, workers)
@@ -270,6 +259,3 @@ def run(results_dir: str, experiment: str, images: list, repeats: int, workers: 
         plots.plot_fig11(results_dir, len(images), repeats)
     elif experiment == "baseline":
         run_baseline(results_dir, images)
-    elif experiment == "demo":
-        from visualization.demo import run_demo
-        run_demo(results_dir, demo_image, images)

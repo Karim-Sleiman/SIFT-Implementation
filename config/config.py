@@ -73,5 +73,3 @@ EVAL_SEED = 2004 # base seed; every image and repeat gets its own fixed stream.
 EVAL_NOISE = 0.01 # base image noise, +-1% uniform (section 3.2).
 
 EVAL_ELIGIBLE_RADIUS = 3 # a transformed keypoint counts only if every pixel within this many sigma is valid.
-
-RESULTS_DIR = r"./results"

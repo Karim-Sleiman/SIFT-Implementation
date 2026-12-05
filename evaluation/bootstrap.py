@@ -1,15 +1,13 @@
 '''
 Bootstrap 95% confidence intervals over images, from the existing per-image CSVs only (no new extractions).
 Images are resampled with replacement (2000 resamples, fixed seed); paired differences reuse the same resamples on both sides.
-Run: python -m evaluation.bootstrap
 '''
-import argparse
 import csv
 import os
 
 import numpy as np
 
-from evaluation.report_io import write_table, write_markdown, refuse_existing
+from evaluation.report_io import write_table, refuse_existing
 
 SEED = 2004
 RESAMPLES = 2000
@@ -20,7 +18,6 @@ CURVE_EXPERIMENTS = ("fig3", "fig4", "fig6", "fig9")
 COMPARISON_METHODS = ("ours", "skimage_0.03", "skimage_default", "opencv_0.09", "opencv_0.04")
 COMPARISON_RATES = ("location", "orientation", "cond_all", "nearest")
 SMOOTHING_RATES = ("location", "cond_highest", "cond_all", "orientation", "nearest", "errors_over_15")
-DEFAULT_SOURCES = ("results/phaseB", "results")
 
 
 class Bootstrap:
@@ -342,18 +339,3 @@ def run(results_dir: str, sources: list):
     if missing:
         print("No per-image data for:\n  " + "\n  ".join(missing))
     return half, paired, missing
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Bootstrap confidence intervals from the saved per-image CSVs.")
-    parser.add_argument("--results-dir", default="results", help="where data/bootstrap and figures/with_ci are written")
-    parser.add_argument("--sources", nargs="+", default=list(DEFAULT_SOURCES),
-                        help="folders whose data/ holds the per-image CSVs, searched in order")
-    args = parser.parse_args()
-    half, paired, _ = run(args.results_dir, args.sources)
-    for p in paired:
-        print(f"{p['experiment']} {p['curve']}: {p['left']} - {p['right']} = {p['difference']:.2f} [{p['lower']:.2f}, {p['upper']:.2f}]")
-
-
-if __name__ == "__main__":
-    main()

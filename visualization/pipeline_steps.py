@@ -1,8 +1,7 @@
 '''
 Step-by-step figures of our SIFT pipeline (Lowe 2004 as written, no histogram smoothing) on one image, default kodim01.
-Writes <results>/figures/pipeline/*.png and <results>/data/pipeline/selected_keypoints.csv. Run: python -m visualization.pipeline_steps
+Writes <results>/figures/pipeline/*.png and <results>/data/pipeline/selected_keypoints.csv.
 '''
-import argparse
 import csv
 import os
 
@@ -192,7 +191,6 @@ GAP = 0.12
 
 
 def _grid(p: Pipeline, stacks: list, labels, title: str, cmap="gray", limits=None, searched=(), colorbar_label=None):
-    o_count = len(stacks)
     h0, w0 = stacks[0].shape[1:]
     columns = stacks[0].shape[0]
     left, top, right = 1.25, 0.55, 0.9 if colorbar_label else 0.2
@@ -559,15 +557,3 @@ def run(results_dir: str, image_index: int = 8):
           f"after edges {len(p.final)} (edge removed {len(p.edge_removed)}), oriented {len(p.oriented)}, described {len(p.described)}")
     for name in paths:
         print("saved", name)
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Step-by-step figures of the SIFT pipeline.")
-    parser.add_argument("--results-dir", default="results", help="existing outputs are never overwritten")
-    parser.add_argument("--image", type=int, default=8, help="image index (8 = kodim01)")
-    args = parser.parse_args()
-    run(args.results_dir, args.image)
-
-
-if __name__ == "__main__":
-    main()
