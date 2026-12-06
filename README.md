@@ -94,8 +94,7 @@ The evaluation uses 32 images, which are not in the repository:
 Put all 32 files in `data/database/` (or change `DATABASE_MAIN` in `config/config.py`). Then run:
 
 ```
-python -m evaluation.experiments --results-dir results/my_run                                  # everything, about 4 hours
-python -m evaluation.experiments --results-dir results/my_run --experiments fig9 --images 3 --repeats 1   # one quick experiment
+python -m evaluation.experiments --results-dir results/my_run # everything, about 4 hours
 ```
 
 The runner reproduces Figures 3–6 and 8–11 of the paper. It also compares against scikit-image and OpenCV, runs the histogram smoothing experiment, computes bootstrap confidence intervals and times the three implementations. Results go into the chosen folder, and existing files are never overwritten.
