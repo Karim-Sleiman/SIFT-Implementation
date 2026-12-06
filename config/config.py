@@ -65,7 +65,6 @@ HOUGH_LOCATION_FRACTION = 0.25 # section 7.3: location bin = this x the training
 
 HOUGH_MIN_VOTES = 3 # section 7.3: a bin needs at least 3 entries to be a cluster.
 
-# Evaluation (not in paper unless stated)
 EVAL_REPEATS = 3 # random transforms per image.
 
 EVAL_SEED = 2004 # base seed; every image and repeat gets its own fixed stream.
